@@ -8,9 +8,14 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.TypeConverter
 import androidx.room.Update
+import com.gymtrack.app.data.model.CatalogExerciseEntity
 import com.gymtrack.app.data.model.CompletedSetEntity
+import com.gymtrack.app.data.model.DifficultyLevel
+import com.gymtrack.app.data.model.ExerciseCategory
 import com.gymtrack.app.data.model.ExerciseEntity
 import com.gymtrack.app.data.model.ExerciseMaxWeightPoint
+import com.gymtrack.app.data.model.ExerciseMode
+import com.gymtrack.app.data.model.MuscleGroup
 import com.gymtrack.app.data.model.RoutineEntity
 import com.gymtrack.app.data.model.RoutineWithExercises
 import com.gymtrack.app.data.model.WeightUnit
@@ -25,10 +30,52 @@ class GymTrackConverters {
     @TypeConverter
     fun toWeightUnit(value: String): WeightUnit =
         runCatching { WeightUnit.valueOf(value) }.getOrDefault(WeightUnit.KG)
+
+    @TypeConverter
+    fun fromDifficulty(level: DifficultyLevel): String = level.name
+
+    @TypeConverter
+    fun toDifficulty(value: String): DifficultyLevel =
+        runCatching { DifficultyLevel.valueOf(value) }.getOrDefault(DifficultyLevel.NORMAL)
+
+    @TypeConverter
+    fun fromCategory(category: ExerciseCategory): String = category.name
+
+    @TypeConverter
+    fun toCategory(value: String): ExerciseCategory =
+        runCatching { ExerciseCategory.valueOf(value) }.getOrDefault(ExerciseCategory.STRENGTH)
+
+    @TypeConverter
+    fun fromMode(mode: ExerciseMode): String = mode.name
+
+    @TypeConverter
+    fun toMode(value: String): ExerciseMode =
+        runCatching { ExerciseMode.valueOf(value) }.getOrDefault(ExerciseMode.REPS_WEIGHT)
+
+    @TypeConverter
+    fun fromMuscleList(muscles: List<MuscleGroup>): String =
+        muscles.joinToString(",") { it.name }
+
+    @TypeConverter
+    fun toMuscleList(raw: String): List<MuscleGroup> {
+        if (raw.isBlank()) return emptyList()
+        return raw.split(",").mapNotNull { token ->
+            runCatching { MuscleGroup.valueOf(token.trim()) }.getOrNull()
+        }
+    }
 }
 
 @Dao
 interface GymTrackDao {
+
+    @Query("SELECT * FROM catalog_exercises ORDER BY category ASC, name ASC")
+    fun observeCatalogExercises(): Flow<List<CatalogExerciseEntity>>
+
+    @Query("SELECT COUNT(*) FROM catalog_exercises")
+    suspend fun getCatalogCount(): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertCatalogExercises(items: List<CatalogExerciseEntity>)
 
     @Transaction
     @Query("SELECT * FROM routines ORDER BY orderIndex ASC, id ASC")

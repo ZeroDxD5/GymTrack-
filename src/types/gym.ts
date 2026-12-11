@@ -1,5 +1,52 @@
 export type WeightUnit = 'kg' | 'lb';
 
+export type DifficultyLevel = 'facil' | 'normal' | 'dificil';
+
+export type ExerciseCategory =
+  | 'strength'
+  | 'posture'
+  | 'pelvic_floor'
+  | 'breathing_mobility';
+
+export type MuscleGroup =
+  | 'chest'
+  | 'back'
+  | 'shoulders'
+  | 'biceps'
+  | 'triceps'
+  | 'core'
+  | 'quads'
+  | 'hamstrings'
+  | 'glutes'
+  | 'neck_jaw'
+  | 'pelvic_floor'
+  | 'hips_flexors';
+
+export type ExerciseMode =
+  | 'reps_weight'
+  | 'timed_hold'
+  | 'kegel_cycle'
+  | 'breath_box';
+
+export interface CatalogExercise {
+  id: string;
+  name: string;
+  category: ExerciseCategory;
+  defaultDifficulty: DifficultyLevel;
+  mode: ExerciseMode;
+  primaryMuscles: MuscleGroup[];
+  secondaryMuscles: MuscleGroup[];
+  baseSets: number;
+  baseReps: string;
+  baseWeightKg: number;
+  baseRestSeconds: number;
+  contractSeconds?: number;
+  relaxSeconds?: number;
+  benefits: string;
+  activatedZonesSummary: string;
+  techniqueTips: string;
+}
+
 export interface Exercise {
   id: string;
   name: string;
@@ -8,12 +55,14 @@ export interface Exercise {
   targetWeight: number;
   unit: WeightUnit;
   restSeconds: number;
+  catalogId?: string;
 }
 
 export interface Routine {
   id: string;
   name: string;
   splitTag: string;
+  difficulty?: DifficultyLevel;
   exercises: Exercise[];
   createdAt: number;
 }
@@ -31,12 +80,17 @@ export interface ActiveExerciseState {
   targetReps: string;
   unit: WeightUnit;
   restSeconds: number;
+  catalogId?: string;
+  mode?: ExerciseMode;
+  contractSeconds?: number;
+  relaxSeconds?: number;
   sets: ActiveSetProgress[];
 }
 
 export interface ActiveWorkout {
   routineId: string;
   routineName: string;
+  difficulty?: DifficultyLevel;
   startedAt: number;
   restEndTime: number | null;
   restTotalSeconds: number;
@@ -73,4 +127,4 @@ export interface UserSettings {
   releaseUrlPreview: string;
 }
 
-export type AppTab = 'routines' | 'active' | 'history' | 'settings' | 'android';
+export type AppTab = 'routines' | 'catalog' | 'active' | 'history' | 'settings' | 'android';

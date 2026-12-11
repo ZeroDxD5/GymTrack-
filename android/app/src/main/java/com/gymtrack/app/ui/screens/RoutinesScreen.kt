@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -47,18 +48,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.gymtrack.app.data.model.CatalogExerciseEntity
+import com.gymtrack.app.data.model.DifficultyLevel
 import com.gymtrack.app.data.model.ExerciseEntity
 import com.gymtrack.app.data.model.RoutineEntity
 import com.gymtrack.app.data.model.RoutineWithExercises
 import com.gymtrack.app.data.model.WeightUnit
+import com.gymtrack.app.ui.components.MuscleMapCanvas
 import com.gymtrack.app.ui.theme.GymColors
 
 @Composable
 fun RoutinesScreen(
     routines: List<RoutineWithExercises>,
+    catalog: List<CatalogExerciseEntity>,
     defaultUnit: WeightUnit,
-    onStartWorkout: (RoutineWithExercises) -> Unit,
-    onSaveRoutine: (Long?, String, String) -> Unit,
+    onStartWorkout: (RoutineWithExercises, DifficultyLevel) -> Unit,
+    onSaveRoutine: (Long?, String, String, DifficultyLevel) -> Unit,
+    onUpdateRoutineDifficulty: (RoutineEntity, DifficultyLevel) -> Unit,
     onDeleteRoutine: (RoutineEntity) -> Unit,
     onSaveExercise: (Long, Long?, String, Int, String, Double, WeightUnit, Int) -> Unit,
     onDeleteExercise: (ExerciseEntity) -> Unit
@@ -68,6 +74,10 @@ fun RoutinesScreen(
 
     var exerciseDialogRoutineId by remember { mutableStateOf<Long?>(null) }
     var editingExercise by remember { mutableStateOf<ExerciseEntity?>(null) }
+
+    var infoDialogCatalog by remember { mutableStateOf<CatalogExerciseEntity?>(null) }
+    val catalogById = remember(catalog) { catalog.associateBy { it.id } }
+    val catalogByName = remember(catalog) { catalog.associateBy { it.name.lowercase() } }
 
     Scaffold(
         containerColor = GymColors.Background,
@@ -100,7 +110,7 @@ fun RoutinesScreen(
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "Organiza tus días por grupo muscular y comienza a entrenar.",
+                        text = "Elige el nivel de dificultad (Fácil, Normal, Difícil) y comienza a entrenar.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = GymColors.TextSecondary
                     )
@@ -108,6 +118,7 @@ fun RoutinesScreen(
             }
 
             items(routines, key = { it.routine.id }) { item ->
+                val level = item.routine.difficulty
                 Card(
                     colors = CardDefaults.cardColors(containerColor = GymColors.Surface),
                     border = BorderStroke(1.dp, GymColors.BorderSubtle),
@@ -154,7 +165,30 @@ fun RoutinesScreen(
                             }
                         }
 
-                        Spacer(Modifier.height(12.dp))
+                        // Selector de nivel por rutina
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            DifficultyLevel.entries.forEach { option ->
+                                FilterChip(
+                                    selected = level == option,
+                                    onClick = { onUpdateRoutineDifficulty(item.routine, option) },
+                                    label = { Text(option.label) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = GymColors.VoltLime,
+                                        selectedLabelColor = GymColors.TextOnAccent
+                                    )
+                                )
+                            }
+                        }
+                        Text(
+                            text = level.description,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = GymColors.TextSecondary
+                        )
+
+                        Spacer(Modifier.height(10.dp))
                         HorizontalDivider(color = GymColors.BorderSubtle)
                         Spacer(Modifier.height(8.dp))
 
@@ -167,6 +201,21 @@ fun RoutinesScreen(
                             )
                         } else {
                             item.exercises.forEach { ex ->
+                                val linkedCatalog = ex.catalogId?.let { catalogById[it] }
+                                    ?: catalogByName[ex.name.lowercase()]
+
+                                val previewSets = when (level) {
+                                    DifficultyLevel.FACIL -> maxOf(2, ex.targetSets - 1)
+                                    DifficultyLevel.NORMAL -> ex.targetSets
+                                    DifficultyLevel.DIFICIL -> minOf(6, ex.targetSets + 1)
+                                }
+                                val previewRest = when (level) {
+                                    DifficultyLevel.FACIL -> (ex.restSeconds + 30).coerceAtMost(180)
+                                    DifficultyLevel.NORMAL -> ex.restSeconds
+                                    DifficultyLevel.DIFICIL -> (ex.restSeconds - 20).coerceAtLeast(30)
+                                }
+                                val previewReps = linkedCatalog?.adjustedReps(level) ?: ex.targetReps
+
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -181,12 +230,21 @@ fun RoutinesScreen(
                                             color = GymColors.TextPrimary
                                         )
                                         Text(
-                                            text = "${ex.targetSets} series · ${ex.targetReps} reps · ${ex.targetWeight} ${ex.unit.label} · ${ex.restSeconds}s desc.",
+                                            text = "$previewSets series · $previewReps · ${ex.targetWeight} ${ex.unit.label} · ${previewRest}s desc.",
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = GymColors.TextSecondary
                                         )
                                     }
                                     Row {
+                                        if (linkedCatalog != null) {
+                                            IconButton(onClick = { infoDialogCatalog = linkedCatalog }) {
+                                                Icon(
+                                                    Icons.Default.HelpOutline,
+                                                    contentDescription = "¿Para qué sirve?",
+                                                    tint = GymColors.VoltLime
+                                                )
+                                            }
+                                        }
                                         IconButton(onClick = {
                                             editingExercise = ex
                                             exerciseDialogRoutineId = item.routine.id
@@ -229,7 +287,7 @@ fun RoutinesScreen(
                             }
 
                             Button(
-                                onClick = { onStartWorkout(item) },
+                                onClick = { onStartWorkout(item, level) },
                                 enabled = item.exercises.isNotEmpty(),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = GymColors.VoltLime,
@@ -239,7 +297,7 @@ fun RoutinesScreen(
                             ) {
                                 Icon(Icons.Default.PlayArrow, contentDescription = null)
                                 Spacer(Modifier.width(6.dp))
-                                Text("Entrenar", fontWeight = FontWeight.Bold)
+                                Text("Entrenar (${level.label})", fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -254,8 +312,8 @@ fun RoutinesScreen(
         RoutineEditorDialog(
             initial = editingRoutine,
             onDismiss = { showRoutineDialog = false },
-            onConfirm = { name, splitTag ->
-                onSaveRoutine(editingRoutine?.id, name, splitTag)
+            onConfirm = { name, splitTag, diff ->
+                onSaveRoutine(editingRoutine?.id, name, splitTag, diff)
                 showRoutineDialog = false
             }
         )
@@ -272,16 +330,66 @@ fun RoutinesScreen(
             }
         )
     }
+
+    infoDialogCatalog?.let { cat ->
+        ExerciseInfoDialog(
+            exercise = cat,
+            onDismiss = { infoDialogCatalog = null }
+        )
+    }
+}
+
+@Composable
+fun ExerciseInfoDialog(
+    exercise: CatalogExerciseEntity,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = GymColors.SurfaceElevated,
+        title = {
+            Text(
+                text = "¿Para qué sirve ${exercise.name}?",
+                color = GymColors.TextPrimary
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                MuscleMapCanvas(
+                    primaryMuscles = exercise.primaryMuscles,
+                    secondaryMuscles = exercise.secondaryMuscles
+                )
+                Text("Beneficios principales", color = GymColors.VoltLime, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                Text(exercise.benefits, color = GymColors.TextPrimary, style = MaterialTheme.typography.bodyMedium)
+                Text("Zonas que activa", color = GymColors.VoltLime, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                Text(exercise.activatedZonesSummary, color = GymColors.TextPrimary, style = MaterialTheme.typography.bodyMedium)
+                Text("Consejos de técnica", color = GymColors.VoltLime, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                Text(exercise.techniqueTips, color = GymColors.TextPrimary, style = MaterialTheme.typography.bodyMedium)
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onDismiss,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = GymColors.VoltLime,
+                    contentColor = GymColors.TextOnAccent
+                )
+            ) {
+                Text("Entendido", fontWeight = FontWeight.Bold)
+            }
+        }
+    )
 }
 
 @Composable
 private fun RoutineEditorDialog(
     initial: RoutineEntity?,
     onDismiss: () -> Unit,
-    onConfirm: (String, String) -> Unit
+    onConfirm: (String, String, DifficultyLevel) -> Unit
 ) {
     var name by remember { mutableStateOf(initial?.name ?: "") }
     var splitTag by remember { mutableStateOf(initial?.splitTag ?: "") }
+    var difficulty by remember { mutableStateOf(initial?.difficulty ?: DifficultyLevel.NORMAL) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -308,11 +416,25 @@ private fun RoutineEditorDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                Text("Nivel de dificultad:", style = MaterialTheme.typography.labelMedium, color = GymColors.TextSecondary)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    DifficultyLevel.entries.forEach { level ->
+                        FilterChip(
+                            selected = difficulty == level,
+                            onClick = { difficulty = level },
+                            label = { Text(level.label) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = GymColors.VoltLime,
+                                selectedLabelColor = GymColors.TextOnAccent
+                            )
+                        )
+                    }
+                }
             }
         },
         confirmButton = {
             Button(
-                onClick = { onConfirm(name, splitTag) },
+                onClick = { onConfirm(name, splitTag, difficulty) },
                 enabled = name.isNotBlank(),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = GymColors.VoltLime,

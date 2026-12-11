@@ -8,6 +8,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.gymtrack.app.data.model.DifficultyLevel
+import com.gymtrack.app.data.model.ExerciseMode
 import com.gymtrack.app.data.model.WeightUnit
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -29,12 +31,17 @@ data class ActiveExerciseState(
     val targetReps: String,
     val unit: WeightUnit,
     val restSeconds: Int,
+    val catalogId: String? = null,
+    val mode: ExerciseMode = ExerciseMode.REPS_WEIGHT,
+    val contractSeconds: Int = 0,
+    val relaxSeconds: Int = 0,
     val sets: List<ActiveSetProgress>
 )
 
 data class ActiveWorkoutSnapshot(
     val routineId: Long?,
     val routineName: String,
+    val difficulty: DifficultyLevel = DifficultyLevel.NORMAL,
     val startedAt: Long,
     val restEndTimeMillis: Long?,
     val restTotalSeconds: Int,
@@ -102,6 +109,7 @@ class ActiveWorkoutStore(private val context: Context) {
         val root = JSONObject().apply {
             put("routineId", snapshot.routineId ?: JSONObject.NULL)
             put("routineName", snapshot.routineName)
+            put("difficulty", snapshot.difficulty.name)
             put("startedAt", snapshot.startedAt)
             put("restEndTimeMillis", snapshot.restEndTimeMillis ?: JSONObject.NULL)
             put("restTotalSeconds", snapshot.restTotalSeconds)
@@ -113,6 +121,10 @@ class ActiveWorkoutStore(private val context: Context) {
                     put("targetReps", ex.targetReps)
                     put("unit", ex.unit.name)
                     put("restSeconds", ex.restSeconds)
+                    put("catalogId", ex.catalogId ?: JSONObject.NULL)
+                    put("mode", ex.mode.name)
+                    put("contractSeconds", ex.contractSeconds)
+                    put("relaxSeconds", ex.relaxSeconds)
                     val setsArray = JSONArray()
                     ex.sets.forEach { set ->
                         setsArray.put(
@@ -161,6 +173,12 @@ class ActiveWorkoutStore(private val context: Context) {
                             targetReps = exObj.getString("targetReps"),
                             unit = WeightUnit.valueOf(exObj.getString("unit")),
                             restSeconds = exObj.getInt("restSeconds"),
+                            catalogId = if (exObj.isNull("catalogId")) null else exObj.optString("catalogId"),
+                            mode = runCatching {
+                                ExerciseMode.valueOf(exObj.optString("mode", ExerciseMode.REPS_WEIGHT.name))
+                            }.getOrDefault(ExerciseMode.REPS_WEIGHT),
+                            contractSeconds = exObj.optInt("contractSeconds", 0),
+                            relaxSeconds = exObj.optInt("relaxSeconds", 0),
                             sets = sets
                         )
                     )
@@ -169,6 +187,9 @@ class ActiveWorkoutStore(private val context: Context) {
             ActiveWorkoutSnapshot(
                 routineId = if (root.isNull("routineId")) null else root.getLong("routineId"),
                 routineName = root.getString("routineName"),
+                difficulty = runCatching {
+                    DifficultyLevel.valueOf(root.optString("difficulty", DifficultyLevel.NORMAL.name))
+                }.getOrDefault(DifficultyLevel.NORMAL),
                 startedAt = root.getLong("startedAt"),
                 restEndTimeMillis = if (root.isNull("restEndTimeMillis")) null else root.getLong("restEndTimeMillis"),
                 restTotalSeconds = root.optInt("restTotalSeconds", 90),

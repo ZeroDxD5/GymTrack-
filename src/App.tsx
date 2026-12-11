@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Code2, Dumbbell, History, PlayCircle, Settings } from 'lucide-react';
+import { Code2, Compass, Dumbbell, History, PlayCircle, Settings } from 'lucide-react';
 import { ActiveWorkoutView } from './components/ActiveWorkoutView';
 import { AndroidCodeExplorer } from './components/AndroidCodeExplorer';
+import { CatalogView } from './components/CatalogView';
 import { HistoryProgressView } from './components/HistoryProgressView';
 import { RoutinesView } from './components/RoutinesView';
 import { SettingsView } from './components/SettingsView';
@@ -11,8 +12,17 @@ import {
   DEFAULT_SETTINGS,
 } from './data/defaultRoutines';
 import {
+  DIFFICULTY_META,
+  EXERCISE_CATALOG,
+  getAdjustedReps,
+  getAdjustedRest,
+  getAdjustedSets,
+} from './data/exerciseCatalog';
+import {
   ActiveWorkout,
   AppTab,
+  CatalogExercise,
+  DifficultyLevel,
   Exercise,
   Routine,
   UserSettings,
@@ -21,10 +31,10 @@ import {
 import { playRestAlert } from './utils/soundAndHaptics';
 
 const STORAGE_KEYS = {
-  ROUTINES: 'gymtrack_routines_v1',
-  HISTORY: 'gymtrack_history_v1',
-  ACTIVE: 'gymtrack_active_workout_v1',
-  SETTINGS: 'gymtrack_settings_v1',
+  ROUTINES: 'gymtrack_routines_v2',
+  HISTORY: 'gymtrack_history_v2',
+  ACTIVE: 'gymtrack_active_workout_v2',
+  SETTINGS: 'gymtrack_settings_v2',
 };
 
 function readStorage<T>(key: string, fallback: T): T {
@@ -80,7 +90,6 @@ export default function App() {
     window.localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
   }, [settings]);
 
-  // Temporizador de descanso persistente basado en timestamp
   useEffect(() => {
     if (!activeWorkout?.restEndTime) {
       setRestRemainingSeconds(0);
@@ -115,23 +124,38 @@ export default function App() {
     settings.vibrationAlertEnabled,
   ]);
 
-  // --- Handlers de Rutinas y Ejercicios ---
+  // --- Handlers de Rutinas, Catálogo y Ejercicios ---
 
-  const handleSaveRoutine = (routineId: string | null, name: string, splitTag: string) => {
+  const handleSaveRoutine = (
+    routineId: string | null,
+    name: string,
+    splitTag: string,
+    difficulty: DifficultyLevel
+  ) => {
     if (routineId) {
       setRoutines((prev) =>
-        prev.map((r) => (r.id === routineId ? { ...r, name, splitTag } : r))
+        prev.map((r) => (r.id === routineId ? { ...r, name, splitTag, difficulty } : r))
       );
     } else {
       const created: Routine = {
         id: `routine-${Date.now()}`,
         name,
         splitTag,
+        difficulty,
         exercises: [],
         createdAt: Date.now(),
       };
       setRoutines((prev) => [...prev, created]);
     }
+  };
+
+  const handleUpdateRoutineDifficulty = (
+    routineId: string,
+    difficulty: DifficultyLevel
+  ) => {
+    setRoutines((prev) =>
+      prev.map((r) => (r.id === routineId ? { ...r, difficulty } : r))
+    );
   };
 
   const handleDeleteRoutine = (routineId: string) => {
@@ -166,6 +190,28 @@ export default function App() {
     );
   };
 
+  const handleAddCatalogExerciseToRoutine = (
+    routineId: string,
+    catalogExercise: CatalogExercise,
+    level: DifficultyLevel
+  ) => {
+    const unit = settings.defaultUnit;
+    const weight =
+      unit === 'lb' && catalogExercise.baseWeightKg > 0
+        ? Math.round(catalogExercise.baseWeightKg * 2.20462)
+        : catalogExercise.baseWeightKg;
+
+    handleSaveExercise(routineId, null, {
+      name: catalogExercise.name,
+      targetSets: getAdjustedSets(catalogExercise.baseSets, level),
+      targetReps: getAdjustedReps(catalogExercise, level),
+      targetWeight: weight,
+      unit,
+      restSeconds: getAdjustedRest(catalogExercise.baseRestSeconds, level),
+      catalogId: catalogExercise.id,
+    });
+  };
+
   const handleDeleteExercise = (routineId: string, exerciseId: string) => {
     setRoutines((prev) =>
       prev.map((routine) =>
@@ -181,22 +227,36 @@ export default function App() {
 
   // --- Handlers de Entrenamiento Activo ---
 
-  const handleStartWorkout = (routine: Routine) => {
+  const handleStartWorkout = (routine: Routine, difficulty: DifficultyLevel) => {
     const workout: ActiveWorkout = {
       routineId: routine.id,
       routineName: routine.name,
+      difficulty,
       startedAt: Date.now(),
       restEndTime: null,
       restTotalSeconds: settings.defaultRestSeconds,
       exercises: routine.exercises.map((ex) => {
-        const parsedReps = parseInt(ex.targetReps.split('-')[0], 10) || 10;
+        const cat = EXERCISE_CATALOG.find(
+          (c) =>
+            (ex.catalogId && c.id === ex.catalogId) ||
+            c.name.toLowerCase() === ex.name.toLowerCase()
+        );
+        const setsCount = getAdjustedSets(ex.targetSets, difficulty);
+        const restSec = getAdjustedRest(ex.restSeconds, difficulty);
+        const repsLabel = cat ? getAdjustedReps(cat, difficulty) : ex.targetReps;
+        const parsedReps = parseInt(repsLabel.split(/[- s]/)[0], 10) || 10;
+
         return {
           exerciseId: ex.id,
           name: ex.name,
-          targetReps: ex.targetReps,
+          targetReps: repsLabel,
           unit: ex.unit,
-          restSeconds: ex.restSeconds,
-          sets: Array.from({ length: ex.targetSets }, (_, idx) => ({
+          restSeconds: restSec,
+          catalogId: cat?.id ?? ex.catalogId,
+          mode: cat?.mode,
+          contractSeconds: cat?.contractSeconds,
+          relaxSeconds: cat?.relaxSeconds,
+          sets: Array.from({ length: setsCount }, (_, idx) => ({
             setNumber: idx + 1,
             weight: ex.targetWeight,
             reps: parsedReps,
@@ -313,11 +373,12 @@ export default function App() {
       return acc + s.actualWeight * mult * s.actualReps;
     }, 0);
 
+    const diffLabel = DIFFICULTY_META[activeWorkout.difficulty ?? 'normal'].label;
     const finishedAt = Date.now();
     const session: WorkoutSession = {
       id: `session-${finishedAt}`,
       routineId: activeWorkout.routineId,
-      routineName: activeWorkout.routineName,
+      routineName: `${activeWorkout.routineName} (${diffLabel})`,
       startedAt: activeWorkout.startedAt,
       finishedAt,
       durationSeconds: Math.max(1, Math.round((finishedAt - activeWorkout.startedAt) / 1000)),
@@ -341,10 +402,10 @@ export default function App() {
 
   const navItems: { id: AppTab; label: string; icon: typeof Dumbbell }[] = [
     { id: 'routines', label: 'Rutinas', icon: Dumbbell },
+    { id: 'catalog', label: 'Catálogo', icon: Compass },
     { id: 'active', label: 'Entreno', icon: PlayCircle },
     { id: 'history', label: 'Progreso', icon: History },
     { id: 'settings', label: 'Ajustes', icon: Settings },
-    { id: 'android', label: 'Kotlin APK', icon: Code2 },
   ];
 
   return (
@@ -381,6 +442,18 @@ export default function App() {
                 </button>
               );
             })}
+            <button
+              type="button"
+              onClick={() => setActiveTab('android')}
+              className={`whitespace-nowrap shrink-0 py-1 transition-colors inline-flex items-center gap-1.5 ${
+                activeTab === 'android'
+                  ? 'text-[#C4F82A] underline underline-offset-8 decoration-2'
+                  : 'text-[#A0AAB8] hover:text-[#F4F6F8]'
+              }`}
+            >
+              <Code2 className="h-4 w-4" />
+              Kotlin APK
+            </button>
           </nav>
 
           <div className="shrink-0">
@@ -400,7 +473,7 @@ export default function App() {
                 onClick={() => setActiveTab('android')}
                 className="rounded-xl bg-[#C4F82A] px-4 py-2 text-xs font-bold text-[#0B0D10] hover:bg-[#d2ff4d] transition-colors whitespace-nowrap shrink-0 min-h-[40px]"
               >
-                Ver Código Kotlin
+                Código Kotlin
               </button>
             )}
           </div>
@@ -415,9 +488,19 @@ export default function App() {
             hasActiveWorkout={Boolean(activeWorkout)}
             onStartWorkout={handleStartWorkout}
             onSaveRoutine={handleSaveRoutine}
+            onUpdateRoutineDifficulty={handleUpdateRoutineDifficulty}
             onDeleteRoutine={handleDeleteRoutine}
             onSaveExercise={handleSaveExercise}
             onDeleteExercise={handleDeleteExercise}
+          />
+        )}
+
+        {activeTab === 'catalog' && (
+          <CatalogView
+            routines={routines}
+            soundEnabled={settings.soundAlertEnabled}
+            vibrationEnabled={settings.vibrationAlertEnabled}
+            onAddExerciseToRoutine={handleAddCatalogExerciseToRoutine}
           />
         )}
 
@@ -426,6 +509,8 @@ export default function App() {
             activeWorkout={activeWorkout}
             restRemainingSeconds={restRemainingSeconds}
             restJustFinished={restJustFinished}
+            soundEnabled={settings.soundAlertEnabled}
+            vibrationEnabled={settings.vibrationAlertEnabled}
             onDismissRestNotice={() => setRestJustFinished(false)}
             onToggleSet={handleToggleSet}
             onUpdateSetValues={handleUpdateSetValues}
@@ -453,7 +538,7 @@ export default function App() {
         {activeTab === 'android' && <AndroidCodeExplorer />}
       </main>
 
-      {/* Bottom Tab Bar para móvil (zona del pulgar <= 15% altura) */}
+      {/* Bottom Tab Bar para móvil (<= 15% altura) */}
       <nav
         aria-label="Navegación móvil"
         className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-5 border-t border-white/[0.08] bg-[#12151B]/95 backdrop-blur-md md:hidden"

@@ -18,6 +18,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -25,6 +26,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,13 +47,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.gymtrack.app.data.local.ActiveWorkoutSnapshot
+import com.gymtrack.app.data.model.CatalogExerciseEntity
+import com.gymtrack.app.data.model.ExerciseMode
 import com.gymtrack.app.ui.theme.GymColors
 import kotlinx.coroutines.delay
 
 @Composable
 fun ActiveWorkoutScreen(
     activeWorkout: ActiveWorkoutSnapshot?,
+    catalog: List<CatalogExerciseEntity>,
     restRemainingSeconds: Int,
+    soundEnabled: Boolean,
+    vibrationEnabled: Boolean,
     onToggleSet: (Int, Int) -> Unit,
     onUpdateSetValues: (Int, Int, Double, Int) -> Unit,
     onStartRest: (Int) -> Unit,
@@ -90,6 +98,10 @@ fun ActiveWorkoutScreen(
         }
     }
 
+    val catalogById = remember(catalog) { catalog.associateBy { it.id } }
+    val catalogByName = remember(catalog) { catalog.associateBy { it.name.lowercase() } }
+    var infoDialogExercise by remember { mutableStateOf<CatalogExerciseEntity?>(null) }
+
     val totalSets = activeWorkout.exercises.sumOf { it.sets.size }
     val doneSets = activeWorkout.exercises.sumOf { ex -> ex.sets.count { it.completed } }
 
@@ -106,7 +118,7 @@ fun ActiveWorkoutScreen(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = activeWorkout.routineName,
+                    text = "${activeWorkout.routineName} · ${activeWorkout.difficulty.label}",
                     style = MaterialTheme.typography.titleLarge,
                     color = GymColors.TextPrimary
                 )
@@ -206,22 +218,55 @@ fun ActiveWorkoutScreen(
             contentPadding = PaddingValues(bottom = 16.dp)
         ) {
             itemsIndexed(activeWorkout.exercises) { exIdx, exercise ->
+                val linkedCatalog = exercise.catalogId?.let { catalogById[it] }
+                    ?: catalogByName[exercise.name.lowercase()]
+
                 Card(
                     colors = CardDefaults.cardColors(containerColor = GymColors.Surface),
                     border = BorderStroke(1.dp, GymColors.BorderSubtle),
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
-                        Text(
-                            text = exercise.name,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = GymColors.TextPrimary
-                        )
-                        Text(
-                            text = "Objetivo: ${exercise.targetReps} reps · Descanso ${exercise.restSeconds}s",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = GymColors.TextSecondary
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = exercise.name,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = GymColors.TextPrimary
+                                )
+                                Text(
+                                    text = "Objetivo: ${exercise.targetReps} · Descanso ${exercise.restSeconds}s",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = GymColors.TextSecondary
+                                )
+                            }
+                            if (linkedCatalog != null) {
+                                IconButton(onClick = { infoDialogExercise = linkedCatalog }) {
+                                    Icon(
+                                        Icons.Default.HelpOutline,
+                                        contentDescription = "¿Para qué sirve?",
+                                        tint = GymColors.VoltLime
+                                    )
+                                }
+                            }
+                        }
+
+                        if (linkedCatalog != null &&
+                            (exercise.mode == ExerciseMode.KEGEL_CYCLE || exercise.mode == ExerciseMode.BREATH_BOX)
+                        ) {
+                            Spacer(Modifier.height(8.dp))
+                            GuidedPhaseTimerCard(
+                                exercise = linkedCatalog,
+                                level = activeWorkout.difficulty,
+                                soundEnabled = soundEnabled,
+                                vibrationEnabled = vibrationEnabled
+                            )
+                        }
+
                         Spacer(Modifier.height(10.dp))
 
                         exercise.sets.forEachIndexed { setIdx, set ->
@@ -302,6 +347,13 @@ fun ActiveWorkoutScreen(
         ) {
             Text("Finalizar y Guardar Entrenamiento", fontWeight = FontWeight.Bold)
         }
+    }
+
+    infoDialogExercise?.let { cat ->
+        ExerciseInfoDialog(
+            exercise = cat,
+            onDismiss = { infoDialogExercise = null }
+        )
     }
 }
 

@@ -1,11 +1,26 @@
 import { useEffect, useState } from 'react';
-import { BellRing, Check, Dumbbell, Minus, Plus, SkipForward, Timer, Trash2 } from 'lucide-react';
-import { ActiveWorkout } from '../types/gym';
+import {
+  BellRing,
+  Check,
+  Dumbbell,
+  HelpCircle,
+  Minus,
+  Plus,
+  SkipForward,
+  Timer,
+  Trash2,
+} from 'lucide-react';
+import { DIFFICULTY_META, EXERCISE_CATALOG } from '../data/exerciseCatalog';
+import { ActiveWorkout, CatalogExercise } from '../types/gym';
+import { GuidedPhaseTimer } from './CatalogView';
+import { ExerciseInfoModal } from './RoutinesView';
 
 interface ActiveWorkoutViewProps {
   activeWorkout: ActiveWorkout | null;
   restRemainingSeconds: number;
   restJustFinished: boolean;
+  soundEnabled: boolean;
+  vibrationEnabled: boolean;
   onDismissRestNotice: () => void;
   onToggleSet: (exerciseIndex: number, setIndex: number) => void;
   onUpdateSetValues: (
@@ -32,6 +47,8 @@ export function ActiveWorkoutView({
   activeWorkout,
   restRemainingSeconds,
   restJustFinished,
+  soundEnabled,
+  vibrationEnabled,
   onDismissRestNotice,
   onToggleSet,
   onUpdateSetValues,
@@ -44,6 +61,7 @@ export function ActiveWorkoutView({
 }: ActiveWorkoutViewProps) {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [infoExercise, setInfoExercise] = useState<CatalogExercise | null>(null);
 
   useEffect(() => {
     if (!activeWorkout) return;
@@ -76,6 +94,7 @@ export function ActiveWorkoutView({
     );
   }
 
+  const difficulty = activeWorkout.difficulty ?? 'normal';
   const totalSets = activeWorkout.exercises.reduce((acc, ex) => acc + ex.sets.length, 0);
   const doneSets = activeWorkout.exercises.reduce(
     (acc, ex) => acc + ex.sets.filter((s) => s.completed).length,
@@ -101,7 +120,9 @@ export function ActiveWorkoutView({
       {/* Cabecera de sesión */}
       <div className="flex flex-col gap-4 rounded-2xl border border-white/[0.08] bg-[#141820] p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-xs font-semibold text-[#C4F82A]">Entrenamiento en curso</p>
+          <p className="text-xs font-semibold text-[#C4F82A]">
+            Entrenamiento en curso · Nivel {DIFFICULTY_META[difficulty].label}
+          </p>
           <h1 className="mt-0.5 font-display text-2xl font-bold text-[#F4F6F8]">
             {activeWorkout.routineName}
           </h1>
@@ -262,11 +283,16 @@ export function ActiveWorkoutView({
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {activeWorkout.exercises.map((exercise, exIdx) => {
           const completedCount = exercise.sets.filter((s) => s.completed).length;
+          const catalogMatch = EXERCISE_CATALOG.find(
+            (c) =>
+              (exercise.catalogId && c.id === exercise.catalogId) ||
+              c.name.toLowerCase() === exercise.name.toLowerCase()
+          );
 
           return (
             <section
               key={exercise.exerciseId}
-              className="rounded-2xl border border-white/[0.08] bg-[#141820] p-5"
+              className="rounded-2xl border border-white/[0.08] bg-[#141820] p-5 space-y-3"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
@@ -274,17 +300,40 @@ export function ActiveWorkoutView({
                     {exercise.name}
                   </h2>
                   <p className="mt-0.5 text-xs text-[#A0AAB8] tabular-nums">
-                    Objetivo {exercise.targetReps} reps
+                    Objetivo {exercise.targetReps}
                     <span aria-hidden="true"> · </span>
                     Descanso {exercise.restSeconds}s
                   </p>
                 </div>
-                <span className="text-xs font-bold text-[#C4F82A] tabular-nums">
-                  {completedCount}/{exercise.sets.length}
-                </span>
+                <div className="flex items-center gap-2">
+                  {catalogMatch && (
+                    <button
+                      type="button"
+                      onClick={() => setInfoExercise(catalogMatch)}
+                      aria-label={`¿Para qué sirve ${exercise.name}?`}
+                      className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#1A1F29] text-[#C4F82A] hover:bg-[#232936]"
+                    >
+                      <HelpCircle className="h-4 w-4" />
+                    </button>
+                  )}
+                  <span className="text-xs font-bold text-[#C4F82A] tabular-nums">
+                    {completedCount}/{exercise.sets.length}
+                  </span>
+                </div>
               </div>
 
-              <div className="mt-4 space-y-2.5">
+              {catalogMatch &&
+                (catalogMatch.mode === 'kegel_cycle' ||
+                  catalogMatch.mode === 'breath_box') && (
+                  <GuidedPhaseTimer
+                    exercise={catalogMatch}
+                    level={difficulty}
+                    soundEnabled={soundEnabled}
+                    vibrationEnabled={vibrationEnabled}
+                  />
+                )}
+
+              <div className="space-y-2.5">
                 <div className="grid grid-cols-[40px_1fr_1fr_48px] gap-2 px-1 text-xs font-semibold text-[#A0AAB8]">
                   <span>Serie</span>
                   <span>Peso ({exercise.unit})</span>
@@ -361,6 +410,13 @@ export function ActiveWorkoutView({
           );
         })}
       </div>
+
+      {infoExercise && (
+        <ExerciseInfoModal
+          exercise={infoExercise}
+          onClose={() => setInfoExercise(null)}
+        />
+      )}
     </div>
   );
 }

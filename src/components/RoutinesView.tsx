@@ -1,13 +1,33 @@
 import { useState } from 'react';
-import { Dumbbell, Pencil, Play, Plus, Trash2, X } from 'lucide-react';
-import { Exercise, Routine, WeightUnit } from '../types/gym';
+import { Dumbbell, HelpCircle, Pencil, Play, Plus, Trash2, X } from 'lucide-react';
+import {
+  DIFFICULTY_META,
+  EXERCISE_CATALOG,
+  getAdjustedReps,
+  getAdjustedRest,
+  getAdjustedSets,
+} from '../data/exerciseCatalog';
+import {
+  CatalogExercise,
+  DifficultyLevel,
+  Exercise,
+  Routine,
+  WeightUnit,
+} from '../types/gym';
+import { MuscleMapSvg } from './MuscleMapSvg';
 
 interface RoutinesViewProps {
   routines: Routine[];
   defaultUnit: WeightUnit;
   hasActiveWorkout: boolean;
-  onStartWorkout: (routine: Routine) => void;
-  onSaveRoutine: (routineId: string | null, name: string, splitTag: string) => void;
+  onStartWorkout: (routine: Routine, difficulty: DifficultyLevel) => void;
+  onSaveRoutine: (
+    routineId: string | null,
+    name: string,
+    splitTag: string,
+    difficulty: DifficultyLevel
+  ) => void;
+  onUpdateRoutineDifficulty: (routineId: string, difficulty: DifficultyLevel) => void;
   onDeleteRoutine: (routineId: string) => void;
   onSaveExercise: (
     routineId: string,
@@ -23,6 +43,7 @@ export function RoutinesView({
   hasActiveWorkout,
   onStartWorkout,
   onSaveRoutine,
+  onUpdateRoutineDifficulty,
   onDeleteRoutine,
   onSaveExercise,
   onDeleteExercise,
@@ -34,6 +55,7 @@ export function RoutinesView({
 
   const [routineName, setRoutineName] = useState('');
   const [routineSplit, setRoutineSplit] = useState('');
+  const [routineDifficulty, setRoutineDifficulty] = useState<DifficultyLevel>('normal');
 
   const [exerciseModal, setExerciseModal] = useState<{
     open: boolean;
@@ -49,16 +71,26 @@ export function RoutinesView({
   const [exRest, setExRest] = useState('90');
 
   const [confirmDeleteRoutineId, setConfirmDeleteRoutineId] = useState<string | null>(null);
+  const [infoExercise, setInfoExercise] = useState<CatalogExercise | null>(null);
+
+  const findCatalogMatch = (ex: Exercise): CatalogExercise | undefined =>
+    EXERCISE_CATALOG.find(
+      (c) =>
+        (ex.catalogId && c.id === ex.catalogId) ||
+        c.name.toLowerCase() === ex.name.toLowerCase()
+    );
 
   const openNewRoutine = () => {
     setRoutineName('');
     setRoutineSplit('');
+    setRoutineDifficulty('normal');
     setRoutineModal({ open: true, editing: null });
   };
 
   const openEditRoutine = (routine: Routine) => {
     setRoutineName(routine.name);
     setRoutineSplit(routine.splitTag);
+    setRoutineDifficulty(routine.difficulty ?? 'normal');
     setRoutineModal({ open: true, editing: routine });
   };
 
@@ -85,7 +117,12 @@ export function RoutinesView({
   const handleRoutineSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!routineName.trim()) return;
-    onSaveRoutine(routineModal.editing?.id ?? null, routineName.trim(), routineSplit.trim());
+    onSaveRoutine(
+      routineModal.editing?.id ?? null,
+      routineName.trim(),
+      routineSplit.trim(),
+      routineDifficulty
+    );
     setRoutineModal({ open: false, editing: null });
   };
 
@@ -99,6 +136,7 @@ export function RoutinesView({
       targetWeight: Math.max(0, parseFloat(exWeight) || 0),
       unit: exUnit,
       restSeconds: Math.max(15, Math.min(600, parseInt(exRest, 10) || 90)),
+      catalogId: exerciseModal.editing?.catalogId,
     });
     setExerciseModal({ open: false, routineId: null, editing: null });
   };
@@ -111,7 +149,7 @@ export function RoutinesView({
             Mis Rutinas
           </h1>
           <p className="mt-1 text-sm text-[#A0AAB8] max-w-2xl">
-            Organiza tus entrenamientos por días o grupos musculares, define series objetivo y comienza una sesión al instante.
+            Ajusta el nivel de dificultad (Fácil, Normal, Difícil) en cada rutina para adaptar automáticamente series, tiempos y descansos.
           </p>
         </div>
 
@@ -132,7 +170,7 @@ export function RoutinesView({
             Todavía no tienes rutinas creadas
           </h2>
           <p className="mt-1 text-sm text-[#A0AAB8]">
-            Crea tu primera rutina (ej. Pecho y Tríceps) para empezar a registrar ejercicios y cargas.
+            Crea tu primera rutina o agrega ejercicios desde el Catálogo.
           </p>
           <button
             type="button"
@@ -146,7 +184,11 @@ export function RoutinesView({
       ) : (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-3">
           {routines.map((routine) => {
-            const totalSets = routine.exercises.reduce((acc, ex) => acc + ex.targetSets, 0);
+            const level: DifficultyLevel = routine.difficulty ?? 'normal';
+            const totalSets = routine.exercises.reduce(
+              (acc, ex) => acc + getAdjustedSets(ex.targetSets, level),
+              0
+            );
             const isConfirmingDelete = confirmDeleteRoutineId === routine.id;
 
             return (
@@ -192,6 +234,29 @@ export function RoutinesView({
                     </div>
                   </div>
 
+                  {/* Selector rápido de dificultad */}
+                  <div className="mt-3">
+                    <div className="grid grid-cols-3 gap-1 rounded-xl border border-white/[0.08] bg-[#0F1218] p-1">
+                      {(['facil', 'normal', 'dificil'] as DifficultyLevel[]).map((opt) => (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => onUpdateRoutineDifficulty(routine.id, opt)}
+                          className={`rounded-lg py-1.5 text-xs font-bold transition-colors min-h-[36px] ${
+                            level === opt
+                              ? 'bg-[#C4F82A] text-[#0B0D10]'
+                              : 'text-[#A0AAB8] hover:text-[#F4F6F8]'
+                          }`}
+                        >
+                          {DIFFICULTY_META[opt].label}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="mt-1.5 text-[11px] text-[#A0AAB8]">
+                      {DIFFICULTY_META[level].description}
+                    </p>
+                  </div>
+
                   {isConfirmingDelete && (
                     <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2.5 text-xs">
                       <span className="text-red-200">¿Eliminar esta rutina?</span>
@@ -220,47 +285,66 @@ export function RoutinesView({
                   <div className="mt-4 divide-y divide-white/[0.06] border-t border-white/[0.06]">
                     {routine.exercises.length === 0 ? (
                       <p className="py-6 text-center text-sm text-[#A0AAB8]">
-                        Sin ejercicios. Agrega el primero abajo.
+                        Sin ejercicios. Agrega uno abajo o desde el Catálogo.
                       </p>
                     ) : (
-                      routine.exercises.map((ex) => (
-                        <div
-                          key={ex.id}
-                          className="flex items-center justify-between gap-2 py-3"
-                        >
-                          <div className="min-w-0">
-                            <p className="text-sm font-semibold text-[#F4F6F8] truncate">
-                              {ex.name}
-                            </p>
-                            <p className="mt-0.5 text-xs text-[#A0AAB8] tabular-nums">
-                              {ex.targetSets} × {ex.targetReps} reps
-                              <span aria-hidden="true"> · </span>
-                              {ex.targetWeight} {ex.unit}
-                              <span aria-hidden="true"> · </span>
-                              {ex.restSeconds}s desc.
-                            </p>
-                          </div>
+                      routine.exercises.map((ex) => {
+                        const catalogMatch = findCatalogMatch(ex);
+                        const adjSets = getAdjustedSets(ex.targetSets, level);
+                        const adjRest = getAdjustedRest(ex.restSeconds, level);
+                        const adjReps = catalogMatch
+                          ? getAdjustedReps(catalogMatch, level)
+                          : ex.targetReps;
 
-                          <div className="flex items-center shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => openEditExercise(routine.id, ex)}
-                              aria-label={`Editar ${ex.name}`}
-                              className="flex h-10 w-10 items-center justify-center rounded-lg text-[#A0AAB8] hover:bg-white/[0.06] hover:text-[#F4F6F8] transition-colors"
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => onDeleteExercise(routine.id, ex.id)}
-                              aria-label={`Eliminar ${ex.name}`}
-                              className="flex h-10 w-10 items-center justify-center rounded-lg text-[#A0AAB8] hover:bg-red-500/10 hover:text-red-400 transition-colors"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
+                        return (
+                          <div
+                            key={ex.id}
+                            className="flex items-center justify-between gap-2 py-3"
+                          >
+                            <div className="min-w-0">
+                              <p className="text-sm font-semibold text-[#F4F6F8] truncate">
+                                {ex.name}
+                              </p>
+                              <p className="mt-0.5 text-xs text-[#A0AAB8] tabular-nums">
+                                {adjSets} × {adjReps}
+                                <span aria-hidden="true"> · </span>
+                                {ex.targetWeight} {ex.unit}
+                                <span aria-hidden="true"> · </span>
+                                {adjRest}s desc.
+                              </p>
+                            </div>
+
+                            <div className="flex items-center shrink-0">
+                              {catalogMatch && (
+                                <button
+                                  type="button"
+                                  onClick={() => setInfoExercise(catalogMatch)}
+                                  aria-label={`¿Para qué sirve ${ex.name}?`}
+                                  className="flex h-10 w-10 items-center justify-center rounded-lg text-[#C4F82A] hover:bg-white/[0.06] transition-colors"
+                                >
+                                  <HelpCircle className="h-4 w-4" />
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => openEditExercise(routine.id, ex)}
+                                aria-label={`Editar ${ex.name}`}
+                                className="flex h-10 w-10 items-center justify-center rounded-lg text-[#A0AAB8] hover:bg-white/[0.06] hover:text-[#F4F6F8] transition-colors"
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => onDeleteExercise(routine.id, ex.id)}
+                                aria-label={`Eliminar ${ex.name}`}
+                                className="flex h-10 w-10 items-center justify-center rounded-lg text-[#A0AAB8] hover:bg-red-500/10 hover:text-red-400 transition-colors"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
                           </div>
-                        </div>
-                      ))
+                        );
+                      })
                     )}
                   </div>
                 </div>
@@ -278,11 +362,13 @@ export function RoutinesView({
                   <button
                     type="button"
                     disabled={routine.exercises.length === 0}
-                    onClick={() => onStartWorkout(routine)}
+                    onClick={() => onStartWorkout(routine, level)}
                     className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#C4F82A] px-3 py-2.5 text-sm font-bold text-[#0B0D10] hover:bg-[#d2ff4d] disabled:opacity-40 disabled:cursor-not-allowed active:scale-[0.98] transition-all min-h-[44px] whitespace-nowrap"
                   >
                     <Play className="h-4 w-4 fill-current" />
-                    {hasActiveWorkout ? 'Reemplazar' : 'Entrenar'}
+                    {hasActiveWorkout
+                      ? 'Reemplazar'
+                      : `Entrenar (${DIFFICULTY_META[level].label})`}
                   </button>
                 </div>
               </article>
@@ -338,6 +424,28 @@ export function RoutinesView({
                   placeholder="Ej. Día 1 · Empuje"
                   className="w-full rounded-xl border border-white/[0.12] bg-[#0F1218] px-3.5 py-2.5 text-sm text-[#F4F6F8] placeholder-[#6B7280] focus:border-[#C4F82A] focus:outline-none"
                 />
+              </div>
+
+              <div>
+                <span className="block text-xs font-semibold text-[#A0AAB8] mb-1.5">
+                  Nivel de dificultad predeterminado
+                </span>
+                <div className="grid grid-cols-3 gap-2 rounded-xl bg-[#0F1218] p-1 border border-white/[0.08]">
+                  {(['facil', 'normal', 'dificil'] as DifficultyLevel[]).map((opt) => (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => setRoutineDifficulty(opt)}
+                      className={`rounded-lg py-2 text-xs font-bold transition-colors min-h-[38px] ${
+                        routineDifficulty === opt
+                          ? 'bg-[#C4F82A] text-[#0B0D10]'
+                          : 'text-[#A0AAB8] hover:text-[#F4F6F8]'
+                      }`}
+                    >
+                      {DIFFICULTY_META[opt].label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div className="flex items-center justify-end gap-3 pt-2">
@@ -503,6 +611,76 @@ export function RoutinesView({
           </div>
         </div>
       )}
+
+      {/* Modal ¿Para qué sirve? + Mapa Muscular */}
+      {infoExercise && (
+        <ExerciseInfoModal
+          exercise={infoExercise}
+          onClose={() => setInfoExercise(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+export function ExerciseInfoModal({
+  exercise,
+  onClose,
+}: {
+  exercise: CatalogExercise;
+  onClose: () => void;
+}) {
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-white/[0.1] bg-[#181C24] p-6 shadow-2xl space-y-4">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold text-[#C4F82A]">¿Para qué sirve?</p>
+            <h2 className="font-display text-xl font-bold text-[#F4F6F8]">
+              {exercise.name}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-[#A0AAB8] hover:bg-white/[0.08]"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <MuscleMapSvg
+          primaryMuscles={exercise.primaryMuscles}
+          secondaryMuscles={exercise.secondaryMuscles}
+        />
+
+        <div className="space-y-3 text-xs leading-relaxed">
+          <div>
+            <p className="font-bold text-[#C4F82A]">Beneficios principales</p>
+            <p className="mt-0.5 text-[#E5E7EB]">{exercise.benefits}</p>
+          </div>
+          <div>
+            <p className="font-bold text-[#C4F82A]">Músculos o zonas que activa</p>
+            <p className="mt-0.5 text-[#E5E7EB]">{exercise.activatedZonesSummary}</p>
+          </div>
+          <div>
+            <p className="font-bold text-[#C4F82A]">Consejos clave de técnica</p>
+            <p className="mt-0.5 text-[#E5E7EB]">{exercise.techniqueTips}</p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={onClose}
+          className="w-full rounded-xl bg-[#C4F82A] py-3 text-sm font-bold text-[#0B0D10] hover:bg-[#d2ff4d] min-h-[44px]"
+        >
+          Entendido
+        </button>
+      </div>
     </div>
   );
 }

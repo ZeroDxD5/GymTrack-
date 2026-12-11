@@ -9,9 +9,12 @@ import com.gymtrack.app.data.local.ActiveWorkoutSnapshot
 import com.gymtrack.app.data.local.ActiveWorkoutStore
 import com.gymtrack.app.data.local.GymTrackDatabase
 import com.gymtrack.app.data.local.UserPreferences
+import com.gymtrack.app.data.model.CatalogExerciseEntity
 import com.gymtrack.app.data.model.CompletedSetEntity
+import com.gymtrack.app.data.model.DifficultyLevel
 import com.gymtrack.app.data.model.ExerciseEntity
 import com.gymtrack.app.data.model.ExerciseMaxWeightPoint
+import com.gymtrack.app.data.model.ExerciseMode
 import com.gymtrack.app.data.model.RoutineEntity
 import com.gymtrack.app.data.model.RoutineWithExercises
 import com.gymtrack.app.data.model.WeightUnit
@@ -48,6 +51,9 @@ class GymTrackViewModel(application: Application) : AndroidViewModel(application
     private val dao = GymTrackDatabase.getInstance(application).dao()
     private val workoutStore = ActiveWorkoutStore(application)
     private val updateManager = GitHubUpdateManager(application)
+
+    val catalogExercises: StateFlow<List<CatalogExerciseEntity>> = dao.observeCatalogExercises()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val routines: StateFlow<List<RoutineWithExercises>> = dao.observeRoutinesWithExercises()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -102,16 +108,40 @@ class GymTrackViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    // --- Rutinas y Ejercicios ---
+    // --- Rutinas, Catálogo y Ejercicios ---
 
-    fun createOrUpdateRoutine(routineId: Long?, name: String, splitTag: String) {
+    fun createOrUpdateRoutine(
+        routineId: Long?,
+        name: String,
+        splitTag: String,
+        difficulty: DifficultyLevel = DifficultyLevel.NORMAL
+    ) {
         if (name.isBlank()) return
         viewModelScope.launch {
             if (routineId == null) {
-                dao.insertRoutine(RoutineEntity(name = name.trim(), splitTag = splitTag.trim()))
+                dao.insertRoutine(
+                    RoutineEntity(
+                        name = name.trim(),
+                        splitTag = splitTag.trim(),
+                        difficulty = difficulty
+                    )
+                )
             } else {
-                dao.updateRoutine(RoutineEntity(id = routineId, name = name.trim(), splitTag = splitTag.trim()))
+                dao.updateRoutine(
+                    RoutineEntity(
+                        id = routineId,
+                        name = name.trim(),
+                        splitTag = splitTag.trim(),
+                        difficulty = difficulty
+                    )
+                )
             }
+        }
+    }
+
+    fun updateRoutineDifficulty(routine: RoutineEntity, difficulty: DifficultyLevel) {
+        viewModelScope.launch {
+            dao.updateRoutine(routine.copy(difficulty = difficulty))
         }
     }
 
@@ -129,7 +159,8 @@ class GymTrackViewModel(application: Application) : AndroidViewModel(application
         reps: String,
         weight: Double,
         unit: WeightUnit,
-        restSeconds: Int
+        restSeconds: Int,
+        catalogId: String? = null
     ) {
         if (name.isBlank()) return
         viewModelScope.launch {
@@ -141,9 +172,37 @@ class GymTrackViewModel(application: Application) : AndroidViewModel(application
                 targetReps = reps.trim().ifBlank { "10" },
                 targetWeight = weight.coerceAtLeast(0.0),
                 unit = unit,
-                restSeconds = restSeconds.coerceIn(15, 600)
+                restSeconds = restSeconds.coerceIn(15, 600),
+                catalogId = catalogId
             )
             if (exerciseId == null) dao.insertExercise(entity) else dao.updateExercise(entity)
+        }
+    }
+
+    fun addCatalogExerciseToRoutine(
+        routineId: Long,
+        catalogExercise: CatalogExerciseEntity,
+        level: DifficultyLevel
+    ) {
+        viewModelScope.launch {
+            val unit = preferences.value.defaultUnit
+            val convertedWeight = if (unit == WeightUnit.LB && catalogExercise.baseWeightKg > 0) {
+                kotlin.math.round(catalogExercise.baseWeightKg * 2.20462)
+            } else {
+                catalogExercise.baseWeightKg
+            }
+            dao.insertExercise(
+                ExerciseEntity(
+                    routineId = routineId,
+                    name = catalogExercise.name,
+                    targetSets = catalogExercise.adjustedSets(level),
+                    targetReps = catalogExercise.adjustedReps(level),
+                    targetWeight = convertedWeight,
+                    unit = unit,
+                    restSeconds = catalogExercise.adjustedRestSeconds(level),
+                    catalogId = catalogExercise.id
+                )
+            )
         }
     }
 
@@ -155,17 +214,40 @@ class GymTrackViewModel(application: Application) : AndroidViewModel(application
 
     // --- Entrenamiento Activo ---
 
-    fun startWorkout(routineWithExercises: RoutineWithExercises) {
+    fun startWorkout(
+        routineWithExercises: RoutineWithExercises,
+        difficulty: DifficultyLevel = routineWithExercises.routine.difficulty
+    ) {
         viewModelScope.launch {
+            val catalogMap = catalogExercises.value.associateBy { it.id }
+            val catalogByName = catalogExercises.value.associateBy { it.name.lowercase() }
+
             val exercisesState = routineWithExercises.exercises.map { ex ->
-                val defaultReps = ex.targetReps.split("-", " ").firstOrNull()?.toIntOrNull() ?: 10
+                val cat = ex.catalogId?.let { catalogMap[it] } ?: catalogByName[ex.name.lowercase()]
+                val adjustedSets = when (difficulty) {
+                    DifficultyLevel.FACIL -> maxOf(2, ex.targetSets - 1)
+                    DifficultyLevel.NORMAL -> ex.targetSets
+                    DifficultyLevel.DIFICIL -> minOf(6, ex.targetSets + 1)
+                }
+                val adjustedRest = when (difficulty) {
+                    DifficultyLevel.FACIL -> (ex.restSeconds + 30).coerceAtMost(180)
+                    DifficultyLevel.NORMAL -> ex.restSeconds
+                    DifficultyLevel.DIFICIL -> (ex.restSeconds - 20).coerceAtLeast(30)
+                }
+                val adjustedRepsLabel = cat?.adjustedReps(difficulty) ?: ex.targetReps
+                val defaultReps = adjustedRepsLabel.split("-", " ", "s").firstOrNull()?.toIntOrNull() ?: 10
+
                 ActiveExerciseState(
                     exerciseId = ex.id,
                     name = ex.name,
-                    targetReps = ex.targetReps,
+                    targetReps = adjustedRepsLabel,
                     unit = ex.unit,
-                    restSeconds = ex.restSeconds,
-                    sets = (1..ex.targetSets).map { setNum ->
+                    restSeconds = adjustedRest,
+                    catalogId = cat?.id ?: ex.catalogId,
+                    mode = cat?.mode ?: ExerciseMode.REPS_WEIGHT,
+                    contractSeconds = cat?.contractSeconds ?: 0,
+                    relaxSeconds = cat?.relaxSeconds ?: 0,
+                    sets = (1..adjustedSets).map { setNum ->
                         ActiveSetProgress(
                             setNumber = setNum,
                             weight = ex.targetWeight,
@@ -178,6 +260,7 @@ class GymTrackViewModel(application: Application) : AndroidViewModel(application
             val snapshot = ActiveWorkoutSnapshot(
                 routineId = routineWithExercises.routine.id,
                 routineName = routineWithExercises.routine.name,
+                difficulty = difficulty,
                 startedAt = System.currentTimeMillis(),
                 restEndTimeMillis = null,
                 restTotalSeconds = preferences.value.defaultRestSeconds,
@@ -324,7 +407,7 @@ class GymTrackViewModel(application: Application) : AndroidViewModel(application
                 dao.saveCompletedWorkout(
                     session = WorkoutSessionEntity(
                         routineId = current.routineId,
-                        routineName = current.routineName,
+                        routineName = "${current.routineName} (${current.difficulty.label})",
                         startedAt = current.startedAt,
                         finishedAt = finishedAt,
                         durationSeconds = durationSeconds,

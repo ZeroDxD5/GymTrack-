@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.PlayCircle
@@ -28,6 +29,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.gymtrack.app.ui.screens.ActiveWorkoutScreen
+import com.gymtrack.app.ui.screens.CatalogScreen
 import com.gymtrack.app.ui.screens.HistoryProgressScreen
 import com.gymtrack.app.ui.screens.RoutinesScreen
 import com.gymtrack.app.ui.screens.SettingsScreen
@@ -39,6 +41,7 @@ class GymTrackApp : Application()
 
 private enum class GymTab(val route: String, val label: String, val icon: ImageVector) {
     Routines("routines", "Rutinas", Icons.Default.FitnessCenter),
+    Catalog("catalog", "Catálogo", Icons.Default.Explore),
     Active("active", "Entreno", Icons.Default.PlayCircle),
     History("history", "Progreso", Icons.Default.History),
     Settings("settings", "Ajustes", Icons.Default.Settings)
@@ -62,6 +65,7 @@ private fun GymTrackRoot(viewModel: GymTrackViewModel = viewModel()) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: GymTab.Routines.route
 
+    val catalog by viewModel.catalogExercises.collectAsState()
     val routines by viewModel.routines.collectAsState()
     val activeWorkout by viewModel.activeWorkout.collectAsState()
     val restSeconds by viewModel.restRemainingSeconds.collectAsState()
@@ -108,23 +112,41 @@ private fun GymTrackRoot(viewModel: GymTrackViewModel = viewModel()) {
             composable(GymTab.Routines.route) {
                 RoutinesScreen(
                     routines = routines,
+                    catalog = catalog,
                     defaultUnit = preferences.defaultUnit,
-                    onStartWorkout = { routine ->
-                        viewModel.startWorkout(routine)
+                    onStartWorkout = { routine, difficulty ->
+                        viewModel.startWorkout(routine, difficulty)
                         navController.navigate(GymTab.Active.route) {
                             launchSingleTop = true
                         }
                     },
                     onSaveRoutine = viewModel::createOrUpdateRoutine,
+                    onUpdateRoutineDifficulty = viewModel::updateRoutineDifficulty,
                     onDeleteRoutine = viewModel::deleteRoutine,
-                    onSaveExercise = viewModel::saveExercise,
+                    onSaveExercise = { rId, exId, name, sets, reps, weight, unit, rest ->
+                        viewModel.saveExercise(rId, exId, name, sets, reps, weight, unit, rest)
+                    },
                     onDeleteExercise = viewModel::deleteExercise
+                )
+            }
+            composable(GymTab.Catalog.route) {
+                CatalogScreen(
+                    catalog = catalog,
+                    routines = routines,
+                    soundEnabled = preferences.soundAlertEnabled,
+                    vibrationEnabled = preferences.vibrationAlertEnabled,
+                    onAddCatalogExerciseToRoutine = { routineId, catalogExercise, level ->
+                        viewModel.addCatalogExerciseToRoutine(routineId, catalogExercise, level)
+                    }
                 )
             }
             composable(GymTab.Active.route) {
                 ActiveWorkoutScreen(
                     activeWorkout = activeWorkout,
+                    catalog = catalog,
                     restRemainingSeconds = restSeconds,
+                    soundEnabled = preferences.soundAlertEnabled,
+                    vibrationEnabled = preferences.vibrationAlertEnabled,
                     onToggleSet = viewModel::toggleSetCompleted,
                     onUpdateSetValues = viewModel::updateSetWeightAndReps,
                     onStartRest = viewModel::startRestTimer,

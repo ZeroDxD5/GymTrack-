@@ -15,11 +15,14 @@ import proguardRules from '../../android/app/proguard-rules.pro?raw';
 import entitiesKt from '../../android/app/src/main/java/com/gymtrack/app/data/model/Entities.kt?raw';
 import daoKt from '../../android/app/src/main/java/com/gymtrack/app/data/local/GymTrackDao.kt?raw';
 import databaseKt from '../../android/app/src/main/java/com/gymtrack/app/data/local/GymTrackDatabase.kt?raw';
+import catalogSeedKt from '../../android/app/src/main/java/com/gymtrack/app/data/local/CatalogSeedData.kt?raw';
 import activeStoreKt from '../../android/app/src/main/java/com/gymtrack/app/data/local/ActiveWorkoutStore.kt?raw';
 import updaterKt from '../../android/app/src/main/java/com/gymtrack/app/data/update/GitHubUpdateManager.kt?raw';
 import themeKt from '../../android/app/src/main/java/com/gymtrack/app/ui/theme/Theme.kt?raw';
 import viewModelKt from '../../android/app/src/main/java/com/gymtrack/app/ui/viewmodel/GymTrackViewModel.kt?raw';
+import muscleMapCanvasKt from '../../android/app/src/main/java/com/gymtrack/app/ui/components/MuscleMapCanvas.kt?raw';
 import routinesScreenKt from '../../android/app/src/main/java/com/gymtrack/app/ui/screens/RoutinesScreen.kt?raw';
+import catalogScreenKt from '../../android/app/src/main/java/com/gymtrack/app/ui/screens/CatalogScreen.kt?raw';
 import activeScreenKt from '../../android/app/src/main/java/com/gymtrack/app/ui/screens/ActiveWorkoutScreen.kt?raw';
 import historyScreenKt from '../../android/app/src/main/java/com/gymtrack/app/ui/screens/HistoryProgressScreen.kt?raw';
 import settingsScreenKt from '../../android/app/src/main/java/com/gymtrack/app/ui/screens/SettingsScreen.kt?raw';
@@ -138,8 +141,14 @@ export const ANDROID_PROJECT_FILES: AndroidSourceFile[] = [
   {
     path: 'app/src/main/java/com/gymtrack/app/data/local/GymTrackDatabase.kt',
     category: 'Datos (Room & DataStore)',
-    summary: 'Base de datos Room singleton con rutinas iniciales precargadas.',
+    summary: 'Base de datos Room v2 singleton con catálogo y rutinas iniciales precargadas.',
     content: databaseKt,
+  },
+  {
+    path: 'app/src/main/java/com/gymtrack/app/data/local/CatalogSeedData.kt',
+    category: 'Datos (Room & DataStore)',
+    summary: 'Catálogo precargado: Fuerza, Postura/Papada, Suelo Pélvico (Kegel) y Respiración/Movilidad.',
+    content: catalogSeedKt,
   },
   {
     path: 'app/src/main/java/com/gymtrack/app/data/local/ActiveWorkoutStore.kt',
@@ -150,8 +159,14 @@ export const ANDROID_PROJECT_FILES: AndroidSourceFile[] = [
   {
     path: 'app/src/main/java/com/gymtrack/app/ui/viewmodel/GymTrackViewModel.kt',
     category: 'UI Jetpack Compose',
-    summary: 'Estado reactivo, temporizador de descanso con alertas y flujo de actualizaciones.',
+    summary: 'Estado reactivo, niveles de dificultad, temporizador de descanso y flujo de actualizaciones.',
     content: viewModelKt,
+  },
+  {
+    path: 'app/src/main/java/com/gymtrack/app/ui/components/MuscleMapCanvas.kt',
+    category: 'UI Jetpack Compose',
+    summary: 'Mapa muscular anatómico 100% offline dibujado con Compose Canvas (frontal y trasero).',
+    content: muscleMapCanvasKt,
   },
   {
     path: 'app/src/main/java/com/gymtrack/app/ui/theme/Theme.kt',
@@ -162,8 +177,14 @@ export const ANDROID_PROJECT_FILES: AndroidSourceFile[] = [
   {
     path: 'app/src/main/java/com/gymtrack/app/ui/screens/RoutinesScreen.kt',
     category: 'UI Jetpack Compose',
-    summary: 'CRUD completo de rutinas y ejercicios en Jetpack Compose.',
+    summary: 'CRUD de rutinas, selector de dificultad y ficha "¿Para qué sirve?".',
     content: routinesScreenKt,
+  },
+  {
+    path: 'app/src/main/java/com/gymtrack/app/ui/screens/CatalogScreen.kt',
+    category: 'UI Jetpack Compose',
+    summary: 'Catálogo por categorías, filtro de nivel, Mapa Muscular y temporizador Kegel/Respiración.',
+    content: catalogScreenKt,
   },
   {
     path: 'app/src/main/java/com/gymtrack/app/ui/screens/ActiveWorkoutScreen.kt',
