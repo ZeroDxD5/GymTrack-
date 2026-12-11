@@ -42,6 +42,19 @@ android {
         buildConfigField("String", "APP_RELEASE_URL", "\"${escapeForBuildConfig(appReleaseUrl)}\"")
     }
 
+    val projectDebugKeystore = rootProject.file("debug.keystore")
+
+    signingConfigs {
+        if (projectDebugKeystore.exists()) {
+            getByName("debug") {
+                storeFile = projectDebugKeystore
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -54,6 +67,9 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            if (projectDebugKeystore.exists()) {
+                signingConfig = signingConfigs.getByName("debug")
+            }
         }
     }
 
