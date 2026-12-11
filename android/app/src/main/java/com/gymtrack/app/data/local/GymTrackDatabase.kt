@@ -25,7 +25,7 @@ import kotlinx.coroutines.launch
         WorkoutSessionEntity::class,
         CompletedSetEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 @TypeConverters(GymTrackConverters::class)
@@ -66,7 +66,7 @@ abstract class GymTrackDatabase : RoomDatabase() {
         private fun seedIfNeeded() {
             CoroutineScope(Dispatchers.IO).launch {
                 val dao = getInstance(appContext).dao()
-                if (dao.getCatalogCount() == 0) {
+                if (dao.getCatalogCount() < CatalogSeedData.defaultCatalog.size) {
                     dao.insertCatalogExercises(CatalogSeedData.defaultCatalog)
                 }
                 if (dao.getRoutineCount() == 0) {

@@ -1,8 +1,19 @@
 import { useState } from 'react';
-import { Dumbbell, HelpCircle, Pencil, Play, Plus, Trash2, X } from 'lucide-react';
+import {
+  Dumbbell,
+  HelpCircle,
+  Pencil,
+  Play,
+  Plus,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react';
 import {
   DIFFICULTY_META,
+  EQUIPMENT_META,
   EXERCISE_CATALOG,
+  TRAINING_GOAL_META,
   getAdjustedReps,
   getAdjustedRest,
   getAdjustedSets,
@@ -10,10 +21,13 @@ import {
 import {
   CatalogExercise,
   DifficultyLevel,
+  EquipmentType,
   Exercise,
   Routine,
+  TrainingGoal,
   WeightUnit,
 } from '../types/gym';
+import { HowToStepByStepSection } from './ExerciseStepAnimatorSvg';
 import { MuscleMapSvg } from './MuscleMapSvg';
 
 interface RoutinesViewProps {
@@ -35,6 +49,13 @@ interface RoutinesViewProps {
     data: Omit<Exercise, 'id'>
   ) => void;
   onDeleteExercise: (routineId: string, exerciseId: string) => void;
+  onGeneratePlan: (
+    goal: TrainingGoal,
+    daysPerWeek: number,
+    equipment: EquipmentType,
+    difficulty: DifficultyLevel,
+    replaceExisting: boolean
+  ) => void;
 }
 
 export function RoutinesView({
@@ -47,11 +68,13 @@ export function RoutinesView({
   onDeleteRoutine,
   onSaveExercise,
   onDeleteExercise,
+  onGeneratePlan,
 }: RoutinesViewProps) {
   const [routineModal, setRoutineModal] = useState<{
     open: boolean;
     editing: Routine | null;
   }>({ open: false, editing: null });
+  const [showPlanModal, setShowPlanModal] = useState(false);
 
   const [routineName, setRoutineName] = useState('');
   const [routineSplit, setRoutineSplit] = useState('');
@@ -153,14 +176,25 @@ export function RoutinesView({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openNewRoutine}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#C4F82A] px-5 py-3 text-sm font-bold text-[#0B0D10] hover:bg-[#d2ff4d] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 min-h-[44px]"
-        >
-          <Plus className="h-4 w-4 stroke-[2.5]" />
-          Nueva Rutina
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setShowPlanModal(true)}
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#C4F82A]/60 bg-[#1A2016] px-4 py-3 text-sm font-bold text-[#C4F82A] hover:bg-[#232C1D] active:scale-[0.98] transition-all whitespace-nowrap min-h-[44px]"
+          >
+            <Sparkles className="h-4 w-4" />
+            Generar Plan Completo
+          </button>
+
+          <button
+            type="button"
+            onClick={openNewRoutine}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#C4F82A] px-5 py-3 text-sm font-bold text-[#0B0D10] hover:bg-[#d2ff4d] active:scale-[0.98] transition-all whitespace-nowrap min-h-[44px]"
+          >
+            <Plus className="h-4 w-4 stroke-[2.5]" />
+            Nueva Rutina
+          </button>
+        </div>
       </div>
 
       {routines.length === 0 ? (
@@ -302,9 +336,19 @@ export function RoutinesView({
                             className="flex items-center justify-between gap-2 py-3"
                           >
                             <div className="min-w-0">
-                              <p className="text-sm font-semibold text-[#F4F6F8] truncate">
-                                {ex.name}
-                              </p>
+                              {catalogMatch ? (
+                                <button
+                                  type="button"
+                                  onClick={() => setInfoExercise(catalogMatch)}
+                                  className="text-left text-sm font-semibold text-[#C4F82A] hover:underline truncate block max-w-full"
+                                >
+                                  {ex.name}
+                                </button>
+                              ) : (
+                                <p className="text-sm font-semibold text-[#F4F6F8] truncate">
+                                  {ex.name}
+                                </p>
+                              )}
                               <p className="mt-0.5 text-xs text-[#A0AAB8] tabular-nums">
                                 {adjSets} × {adjReps}
                                 <span aria-hidden="true"> · </span>
@@ -612,11 +656,23 @@ export function RoutinesView({
         </div>
       )}
 
-      {/* Modal ¿Para qué sirve? + Mapa Muscular */}
+      {/* Modal ¿Para qué sirve? + Cómo hacerlo + Mapa Muscular */}
       {infoExercise && (
         <ExerciseInfoModal
           exercise={infoExercise}
           onClose={() => setInfoExercise(null)}
+        />
+      )}
+
+      {/* Modal Generador de Plan Completo */}
+      {showPlanModal && (
+        <PlanGeneratorModal
+          hasExistingRoutines={routines.length > 0}
+          onClose={() => setShowPlanModal(false)}
+          onConfirm={(goal, days, equipment, difficulty, replaceExisting) => {
+            onGeneratePlan(goal, days, equipment, difficulty, replaceExisting);
+            setShowPlanModal(false);
+          }}
         />
       )}
     </div>
@@ -636,10 +692,12 @@ export function ExerciseInfoModal({
       role="dialog"
       aria-modal="true"
     >
-      <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-white/[0.1] bg-[#181C24] p-6 shadow-2xl space-y-4">
+      <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-white/[0.1] bg-[#181C24] p-6 shadow-2xl space-y-5">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold text-[#C4F82A]">¿Para qué sirve?</p>
+            <p className="text-xs font-semibold text-[#C4F82A]">
+              Guía de técnica y anatomía
+            </p>
             <h2 className="font-display text-xl font-bold text-[#F4F6F8]">
               {exercise.name}
             </h2>
@@ -653,12 +711,19 @@ export function ExerciseInfoModal({
           </button>
         </div>
 
-        <MuscleMapSvg
-          primaryMuscles={exercise.primaryMuscles}
-          secondaryMuscles={exercise.secondaryMuscles}
-        />
+        <HowToStepByStepSection exercise={exercise} />
 
-        <div className="space-y-3 text-xs leading-relaxed">
+        <div className="border-t border-white/[0.08] pt-4">
+          <MuscleMapSvg
+            primaryMuscles={exercise.primaryMuscles}
+            secondaryMuscles={exercise.secondaryMuscles}
+          />
+        </div>
+
+        <div className="space-y-3 text-xs leading-relaxed border-t border-white/[0.08] pt-4">
+          <h3 className="font-display text-sm font-bold text-[#F4F6F8]">
+            ¿Para qué sirve este ejercicio?
+          </h3>
           <div>
             <p className="font-bold text-[#C4F82A]">Beneficios principales</p>
             <p className="mt-0.5 text-[#E5E7EB]">{exercise.benefits}</p>
@@ -680,6 +745,195 @@ export function ExerciseInfoModal({
         >
           Entendido
         </button>
+      </div>
+    </div>
+  );
+}
+
+function PlanGeneratorModal({
+  hasExistingRoutines,
+  onClose,
+  onConfirm,
+}: {
+  hasExistingRoutines: boolean;
+  onClose: () => void;
+  onConfirm: (
+    goal: TrainingGoal,
+    daysPerWeek: number,
+    equipment: EquipmentType,
+    difficulty: DifficultyLevel,
+    replaceExisting: boolean
+  ) => void;
+}) {
+  const [goal, setGoal] = useState<TrainingGoal>('hipertrofia');
+  const [daysPerWeek, setDaysPerWeek] = useState<number>(3);
+  const [equipment, setEquipment] = useState<EquipmentType>('gimnasio');
+  const [difficulty, setDifficulty] = useState<DifficultyLevel>('normal');
+  const [replaceExisting, setReplaceExisting] = useState(false);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-white/[0.1] bg-[#181C24] p-6 shadow-2xl space-y-5">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold text-[#C4F82A]">
+              Generador automático de semana
+            </p>
+            <h2 className="font-display text-xl font-bold text-[#F4F6F8]">
+              Generar Plan Completo
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-[#A0AAB8] hover:bg-white/[0.08]"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="space-y-2">
+          <span className="block text-xs font-bold text-[#C4F82A]">
+            1. Objetivo principal
+          </span>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {(Object.keys(TRAINING_GOAL_META) as TrainingGoal[]).map((key) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setGoal(key)}
+                className={`rounded-xl border p-3 text-left transition-colors ${
+                  goal === key
+                    ? 'border-[#C4F82A] bg-[#C4F82A]/[0.08]'
+                    : 'border-white/[0.08] bg-[#11151C] hover:border-white/20'
+                }`}
+              >
+                <p
+                  className={`text-sm font-bold ${
+                    goal === key ? 'text-[#C4F82A]' : 'text-[#F4F6F8]'
+                  }`}
+                >
+                  {TRAINING_GOAL_META[key].label}
+                </p>
+                <p className="mt-0.5 text-xs text-[#A0AAB8]">
+                  {TRAINING_GOAL_META[key].subtitle}
+                </p>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <span className="block text-xs font-bold text-[#C4F82A]">
+            2. Días por semana
+          </span>
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              { days: 3, desc: 'Full Body / E-T-P' },
+              { days: 4, desc: 'Torso / Pierna' },
+              { days: 5, desc: '5 días completo' },
+            ].map((item) => (
+              <button
+                key={item.days}
+                type="button"
+                onClick={() => setDaysPerWeek(item.days)}
+                className={`rounded-xl border p-2.5 text-center transition-colors ${
+                  daysPerWeek === item.days
+                    ? 'border-[#C4F82A] bg-[#C4F82A] text-[#0B0D10]'
+                    : 'border-white/[0.08] bg-[#11151C] text-[#F4F6F8] hover:border-white/20'
+                }`}
+              >
+                <p className="text-sm font-bold">{item.days} días</p>
+                <p
+                  className={`text-[11px] ${
+                    daysPerWeek === item.days ? 'text-[#0B0D10]/80' : 'text-[#A0AAB8]'
+                  }`}
+                >
+                  {item.desc}
+                </p>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <span className="block text-xs font-bold text-[#C4F82A]">
+            3. Equipamiento disponible
+          </span>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {(Object.keys(EQUIPMENT_META) as EquipmentType[]).map((eq) => (
+              <button
+                key={eq}
+                type="button"
+                onClick={() => setEquipment(eq)}
+                className={`rounded-xl border px-3 py-2.5 text-xs font-bold transition-colors min-h-[42px] ${
+                  equipment === eq
+                    ? 'border-[#C4F82A] bg-[#C4F82A] text-[#0B0D10]'
+                    : 'border-white/[0.08] bg-[#11151C] text-[#F4F6F8] hover:border-white/20'
+                }`}
+              >
+                {EQUIPMENT_META[eq].label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <span className="block text-xs font-bold text-[#C4F82A]">
+            4. Nivel de dificultad
+          </span>
+          <div className="grid grid-cols-3 gap-2 rounded-xl border border-white/[0.08] bg-[#0F1218] p-1">
+            {(['facil', 'normal', 'dificil'] as DifficultyLevel[]).map((lvl) => (
+              <button
+                key={lvl}
+                type="button"
+                onClick={() => setDifficulty(lvl)}
+                className={`rounded-lg py-2 text-xs font-bold transition-colors min-h-[38px] ${
+                  difficulty === lvl
+                    ? 'bg-[#C4F82A] text-[#0B0D10]'
+                    : 'text-[#A0AAB8] hover:text-[#F4F6F8]'
+                }`}
+              >
+                {DIFFICULTY_META[lvl].label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {hasExistingRoutines && (
+          <label className="flex items-center gap-2.5 rounded-xl border border-white/[0.08] bg-[#11151C] px-3.5 py-2.5 text-xs text-[#F4F6F8] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={replaceExisting}
+              onChange={(e) => setReplaceExisting(e.target.checked)}
+              className="h-4 w-4 accent-[#C4F82A]"
+            />
+            Reemplazar mis rutinas actuales por este plan nuevo
+          </label>
+        )}
+
+        <div className="flex items-center justify-end gap-3 pt-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl px-4 py-2.5 text-sm font-semibold text-[#A0AAB8] hover:text-[#F4F6F8] min-h-[44px]"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              onConfirm(goal, daysPerWeek, equipment, difficulty, replaceExisting)
+            }
+            className="rounded-xl bg-[#C4F82A] px-5 py-2.5 text-sm font-bold text-[#0B0D10] hover:bg-[#d2ff4d] min-h-[44px]"
+          >
+            Crear Plan ({daysPerWeek} días)
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -18,13 +18,16 @@ import {
   getAdjustedRest,
   getAdjustedSets,
 } from './data/exerciseCatalog';
+import { generateWeeklyPlan } from './data/planGenerator';
 import {
   ActiveWorkout,
   AppTab,
   CatalogExercise,
   DifficultyLevel,
+  EquipmentType,
   Exercise,
   Routine,
+  TrainingGoal,
   UserSettings,
   WorkoutSession,
 } from './types/gym';
@@ -223,6 +226,23 @@ export default function App() {
           : routine
       )
     );
+  };
+
+  const handleGeneratePlan = (
+    goal: TrainingGoal,
+    daysPerWeek: number,
+    equipment: EquipmentType,
+    difficulty: DifficultyLevel,
+    replaceExisting: boolean
+  ) => {
+    const generated = generateWeeklyPlan(
+      goal,
+      daysPerWeek,
+      equipment,
+      difficulty,
+      settings.defaultUnit
+    );
+    setRoutines((prev) => (replaceExisting ? generated : [...prev, ...generated]));
   };
 
   // --- Handlers de Entrenamiento Activo ---
@@ -492,6 +512,7 @@ export default function App() {
             onDeleteRoutine={handleDeleteRoutine}
             onSaveExercise={handleSaveExercise}
             onDeleteExercise={handleDeleteExercise}
+            onGeneratePlan={handleGeneratePlan}
           />
         )}
 

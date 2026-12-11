@@ -1,6 +1,7 @@
 package com.gymtrack.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -232,11 +233,21 @@ fun ActiveWorkoutScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .let { mod ->
+                                        if (linkedCatalog != null) {
+                                            mod.clickable { infoDialogExercise = linkedCatalog }
+                                        } else {
+                                            mod
+                                        }
+                                    }
+                            ) {
                                 Text(
                                     text = exercise.name,
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = GymColors.TextPrimary
+                                    color = if (linkedCatalog != null) GymColors.VoltLime else GymColors.TextPrimary
                                 )
                                 Text(
                                     text = "Objetivo: ${exercise.targetReps} · Descanso ${exercise.restSeconds}s",

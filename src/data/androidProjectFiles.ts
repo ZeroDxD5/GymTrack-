@@ -16,11 +16,13 @@ import entitiesKt from '../../android/app/src/main/java/com/gymtrack/app/data/mo
 import daoKt from '../../android/app/src/main/java/com/gymtrack/app/data/local/GymTrackDao.kt?raw';
 import databaseKt from '../../android/app/src/main/java/com/gymtrack/app/data/local/GymTrackDatabase.kt?raw';
 import catalogSeedKt from '../../android/app/src/main/java/com/gymtrack/app/data/local/CatalogSeedData.kt?raw';
+import planGeneratorKt from '../../android/app/src/main/java/com/gymtrack/app/data/local/PlanGenerator.kt?raw';
 import activeStoreKt from '../../android/app/src/main/java/com/gymtrack/app/data/local/ActiveWorkoutStore.kt?raw';
 import updaterKt from '../../android/app/src/main/java/com/gymtrack/app/data/update/GitHubUpdateManager.kt?raw';
 import themeKt from '../../android/app/src/main/java/com/gymtrack/app/ui/theme/Theme.kt?raw';
 import viewModelKt from '../../android/app/src/main/java/com/gymtrack/app/ui/viewmodel/GymTrackViewModel.kt?raw';
 import muscleMapCanvasKt from '../../android/app/src/main/java/com/gymtrack/app/ui/components/MuscleMapCanvas.kt?raw';
+import stepAnimatorCanvasKt from '../../android/app/src/main/java/com/gymtrack/app/ui/components/ExerciseStepAnimatorCanvas.kt?raw';
 import routinesScreenKt from '../../android/app/src/main/java/com/gymtrack/app/ui/screens/RoutinesScreen.kt?raw';
 import catalogScreenKt from '../../android/app/src/main/java/com/gymtrack/app/ui/screens/CatalogScreen.kt?raw';
 import activeScreenKt from '../../android/app/src/main/java/com/gymtrack/app/ui/screens/ActiveWorkoutScreen.kt?raw';
@@ -141,14 +143,20 @@ export const ANDROID_PROJECT_FILES: AndroidSourceFile[] = [
   {
     path: 'app/src/main/java/com/gymtrack/app/data/local/GymTrackDatabase.kt',
     category: 'Datos (Room & DataStore)',
-    summary: 'Base de datos Room v2 singleton con catálogo y rutinas iniciales precargadas.',
+    summary: 'Base de datos Room v3 singleton con catálogo ampliado y rutinas iniciales precargadas.',
     content: databaseKt,
   },
   {
     path: 'app/src/main/java/com/gymtrack/app/data/local/CatalogSeedData.kt',
     category: 'Datos (Room & DataStore)',
-    summary: 'Catálogo precargado: Fuerza, Postura/Papada, Suelo Pélvico (Kegel) y Respiración/Movilidad.',
+    summary: 'Catálogo precargado con guía paso a paso, errores comunes, Kegel, postura y respiración.',
     content: catalogSeedKt,
+  },
+  {
+    path: 'app/src/main/java/com/gymtrack/app/data/local/PlanGenerator.kt',
+    category: 'Datos (Room & DataStore)',
+    summary: 'Generador semanal automático por objetivo (Hipertrofia, Fuerza, Grasa, Postura), días y equipo.',
+    content: planGeneratorKt,
   },
   {
     path: 'app/src/main/java/com/gymtrack/app/data/local/ActiveWorkoutStore.kt',
@@ -159,7 +167,7 @@ export const ANDROID_PROJECT_FILES: AndroidSourceFile[] = [
   {
     path: 'app/src/main/java/com/gymtrack/app/ui/viewmodel/GymTrackViewModel.kt',
     category: 'UI Jetpack Compose',
-    summary: 'Estado reactivo, niveles de dificultad, temporizador de descanso y flujo de actualizaciones.',
+    summary: 'Estado reactivo, generador de planes, niveles de dificultad, temporizador y auto-actualización.',
     content: viewModelKt,
   },
   {
@@ -167,6 +175,12 @@ export const ANDROID_PROJECT_FILES: AndroidSourceFile[] = [
     category: 'UI Jetpack Compose',
     summary: 'Mapa muscular anatómico 100% offline dibujado con Compose Canvas (frontal y trasero).',
     content: muscleMapCanvasKt,
+  },
+  {
+    path: 'app/src/main/java/com/gymtrack/app/ui/components/ExerciseStepAnimatorCanvas.kt',
+    category: 'UI Jetpack Compose',
+    summary: 'Figura articulada animada 100% offline (Paso 1/Paso 2) con Play/Pausa y errores comunes.',
+    content: stepAnimatorCanvasKt,
   },
   {
     path: 'app/src/main/java/com/gymtrack/app/ui/theme/Theme.kt',

@@ -296,9 +296,19 @@ export function ActiveWorkoutView({
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h2 className="font-display text-lg font-bold text-[#F4F6F8]">
-                    {exercise.name}
-                  </h2>
+                  {catalogMatch ? (
+                    <button
+                      type="button"
+                      onClick={() => setInfoExercise(catalogMatch)}
+                      className="text-left font-display text-lg font-bold text-[#C4F82A] hover:underline"
+                    >
+                      {exercise.name}
+                    </button>
+                  ) : (
+                    <h2 className="font-display text-lg font-bold text-[#F4F6F8]">
+                      {exercise.name}
+                    </h2>
+                  )}
                   <p className="mt-0.5 text-xs text-[#A0AAB8] tabular-nums">
                     Objetivo {exercise.targetReps}
                     <span aria-hidden="true"> · </span>

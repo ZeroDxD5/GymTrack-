@@ -51,6 +51,31 @@ enum class ExerciseMode {
     BREATH_BOX
 }
 
+enum class AnimationType {
+    SQUAT,
+    PRESS,
+    HINGE,
+    PULL,
+    PLANK,
+    POSTURE_RETRACT,
+    KEGEL_PELVIC,
+    BREATHING,
+    STRETCH_MOBILITY
+}
+
+enum class TrainingGoal(val label: String, val subtitle: String) {
+    HIPERTROFIA("Hipertrofia", "Ganar masa muscular y volumen"),
+    FUERZA("Fuerza", "Progresión de cargas máximas y básicos"),
+    PERDIDA_GRASA("Pérdida de grasa", "Alta densidad metabólica y gasto calórico"),
+    POSTURA_SALUD("Postura y Salud", "Kegel, corrección de joroba/papada y respiración")
+}
+
+enum class EquipmentType(val label: String) {
+    GIMNASIO("Gimnasio completo"),
+    MANCUERNAS("Solo mancuernas"),
+    SIN_EQUIPO("Sin equipo (en casa)")
+}
+
 @Entity(tableName = "catalog_exercises")
 data class CatalogExerciseEntity(
     @PrimaryKey
@@ -59,6 +84,7 @@ data class CatalogExerciseEntity(
     val category: ExerciseCategory,
     val defaultDifficulty: DifficultyLevel,
     val mode: ExerciseMode = ExerciseMode.REPS_WEIGHT,
+    val animationType: AnimationType = AnimationType.SQUAT,
     val primaryMuscles: List<MuscleGroup>,
     val secondaryMuscles: List<MuscleGroup> = emptyList(),
     val baseSets: Int,
@@ -69,7 +95,11 @@ data class CatalogExerciseEntity(
     val relaxSeconds: Int = 0,
     val benefits: String,
     val activatedZonesSummary: String,
-    val techniqueTips: String
+    val techniqueTips: String,
+    val step1Instruction: String,
+    val step2Instruction: String,
+    val step3Instruction: String,
+    val commonMistakes: String
 ) {
     fun adjustedSets(level: DifficultyLevel): Int = when (level) {
         DifficultyLevel.FACIL -> maxOf(2, baseSets - 1)

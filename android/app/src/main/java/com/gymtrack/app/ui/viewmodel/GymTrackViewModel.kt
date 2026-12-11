@@ -8,15 +8,18 @@ import com.gymtrack.app.data.local.ActiveSetProgress
 import com.gymtrack.app.data.local.ActiveWorkoutSnapshot
 import com.gymtrack.app.data.local.ActiveWorkoutStore
 import com.gymtrack.app.data.local.GymTrackDatabase
+import com.gymtrack.app.data.local.PlanGenerator
 import com.gymtrack.app.data.local.UserPreferences
 import com.gymtrack.app.data.model.CatalogExerciseEntity
 import com.gymtrack.app.data.model.CompletedSetEntity
 import com.gymtrack.app.data.model.DifficultyLevel
+import com.gymtrack.app.data.model.EquipmentType
 import com.gymtrack.app.data.model.ExerciseEntity
 import com.gymtrack.app.data.model.ExerciseMaxWeightPoint
 import com.gymtrack.app.data.model.ExerciseMode
 import com.gymtrack.app.data.model.RoutineEntity
 import com.gymtrack.app.data.model.RoutineWithExercises
+import com.gymtrack.app.data.model.TrainingGoal
 import com.gymtrack.app.data.model.WeightUnit
 import com.gymtrack.app.data.model.WorkoutSessionEntity
 import com.gymtrack.app.data.model.WorkoutSessionWithSets
@@ -148,6 +151,28 @@ class GymTrackViewModel(application: Application) : AndroidViewModel(application
     fun deleteRoutine(routine: RoutineEntity) {
         viewModelScope.launch {
             dao.deleteRoutine(routine)
+        }
+    }
+
+    fun generateAndSaveWeeklyPlan(
+        goal: TrainingGoal,
+        daysPerWeek: Int,
+        equipment: EquipmentType,
+        difficulty: DifficultyLevel,
+        replaceExisting: Boolean
+    ) {
+        viewModelScope.launch {
+            val plan = PlanGenerator.generateWeeklyPlan(
+                goal = goal,
+                daysPerWeek = daysPerWeek,
+                equipment = equipment,
+                difficulty = difficulty,
+                unit = preferences.value.defaultUnit
+            )
+            dao.saveGeneratedPlan(
+                replaceExisting = replaceExisting,
+                routinesWithExercises = plan
+            )
         }
     }
 

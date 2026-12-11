@@ -28,12 +28,35 @@ export type ExerciseMode =
   | 'kegel_cycle'
   | 'breath_box';
 
+export type AnimationType =
+  | 'squat'
+  | 'press'
+  | 'hinge'
+  | 'pull'
+  | 'plank'
+  | 'posture_retract'
+  | 'kegel_pelvic'
+  | 'breathing'
+  | 'stretch_mobility';
+
+export type TrainingGoal =
+  | 'hipertrofia'
+  | 'fuerza'
+  | 'perdida_grasa'
+  | 'postura_salud';
+
+export type EquipmentType =
+  | 'gimnasio'
+  | 'mancuernas'
+  | 'sin_equipo';
+
 export interface CatalogExercise {
   id: string;
   name: string;
   category: ExerciseCategory;
   defaultDifficulty: DifficultyLevel;
   mode: ExerciseMode;
+  animationType: AnimationType;
   primaryMuscles: MuscleGroup[];
   secondaryMuscles: MuscleGroup[];
   baseSets: number;
@@ -45,6 +68,10 @@ export interface CatalogExercise {
   benefits: string;
   activatedZonesSummary: string;
   techniqueTips: string;
+  step1Instruction: string;
+  step2Instruction: string;
+  step3Instruction: string;
+  commonMistakes: string;
 }
 
 export interface Exercise {

@@ -57,6 +57,7 @@ import com.gymtrack.app.data.model.ExerciseCategory
 import com.gymtrack.app.data.model.ExerciseMode
 import com.gymtrack.app.data.model.RoutineWithExercises
 import com.gymtrack.app.data.update.RestTimerAlertHelper
+import com.gymtrack.app.ui.components.HowToStepByStepSection
 import com.gymtrack.app.ui.components.MuscleMapCanvas
 import com.gymtrack.app.ui.theme.GymColors
 import kotlinx.coroutines.delay
@@ -329,6 +330,10 @@ private fun ExerciseDetailCard(
                     )
                 }
             }
+
+            HowToStepByStepSection(exercise = exercise)
+
+            HorizontalDivider(color = GymColors.BorderSubtle)
 
             MuscleMapCanvas(
                 primaryMuscles = exercise.primaryMuscles,

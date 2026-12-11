@@ -8,6 +8,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.TypeConverter
 import androidx.room.Update
+import com.gymtrack.app.data.model.AnimationType
 import com.gymtrack.app.data.model.CatalogExerciseEntity
 import com.gymtrack.app.data.model.CompletedSetEntity
 import com.gymtrack.app.data.model.DifficultyLevel
@@ -53,6 +54,13 @@ class GymTrackConverters {
         runCatching { ExerciseMode.valueOf(value) }.getOrDefault(ExerciseMode.REPS_WEIGHT)
 
     @TypeConverter
+    fun fromAnimationType(type: AnimationType): String = type.name
+
+    @TypeConverter
+    fun toAnimationType(value: String): AnimationType =
+        runCatching { AnimationType.valueOf(value) }.getOrDefault(AnimationType.SQUAT)
+
+    @TypeConverter
     fun fromMuscleList(muscles: List<MuscleGroup>): String =
         muscles.joinToString(",") { it.name }
 
@@ -90,6 +98,9 @@ interface GymTrackDao {
     @Delete
     suspend fun deleteRoutine(routine: RoutineEntity)
 
+    @Query("DELETE FROM routines")
+    suspend fun clearAllRoutines()
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertExercise(exercise: ExerciseEntity): Long
 
@@ -101,6 +112,22 @@ interface GymTrackDao {
 
     @Query("SELECT COUNT(*) FROM routines")
     suspend fun getRoutineCount(): Int
+
+    @Transaction
+    suspend fun saveGeneratedPlan(
+        replaceExisting: Boolean,
+        routinesWithExercises: List<Pair<RoutineEntity, List<ExerciseEntity>>>
+    ) {
+        if (replaceExisting) {
+            clearAllRoutines()
+        }
+        routinesWithExercises.forEach { (routine, exercises) ->
+            val routineId = insertRoutine(routine)
+            exercises.forEachIndexed { idx, ex ->
+                insertExercise(ex.copy(routineId = routineId, orderIndex = idx))
+            }
+        }
+    }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSession(session: WorkoutSessionEntity): Long

@@ -126,7 +126,8 @@ private fun GymTrackRoot(viewModel: GymTrackViewModel = viewModel()) {
                     onSaveExercise = { rId, exId, name, sets, reps, weight, unit, rest ->
                         viewModel.saveExercise(rId, exId, name, sets, reps, weight, unit, rest)
                     },
-                    onDeleteExercise = viewModel::deleteExercise
+                    onDeleteExercise = viewModel::deleteExercise,
+                    onGeneratePlan = viewModel::generateAndSaveWeeklyPlan
                 )
             }
             composable(GymTab.Catalog.route) {

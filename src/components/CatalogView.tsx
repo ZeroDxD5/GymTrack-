@@ -15,6 +15,7 @@ import {
   Routine,
 } from '../types/gym';
 import { playRestAlert } from '../utils/soundAndHaptics';
+import { HowToStepByStepSection } from './ExerciseStepAnimatorSvg';
 import { MuscleMapSvg } from './MuscleMapSvg';
 
 interface CatalogViewProps {
@@ -272,10 +273,14 @@ export function CatalogView({
               </button>
             </div>
 
-            <MuscleMapSvg
-              primaryMuscles={activeExercise.primaryMuscles}
-              secondaryMuscles={activeExercise.secondaryMuscles}
-            />
+            <HowToStepByStepSection exercise={activeExercise} />
+
+            <div className="border-t border-white/[0.06] pt-4">
+              <MuscleMapSvg
+                primaryMuscles={activeExercise.primaryMuscles}
+                secondaryMuscles={activeExercise.secondaryMuscles}
+              />
+            </div>
 
             {(activeExercise.mode === 'kegel_cycle' ||
               activeExercise.mode === 'breath_box') && (
