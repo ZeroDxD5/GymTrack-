@@ -1,0 +1,508 @@
+import { useState } from 'react';
+import { Dumbbell, Pencil, Play, Plus, Trash2, X } from 'lucide-react';
+import { Exercise, Routine, WeightUnit } from '../types/gym';
+
+interface RoutinesViewProps {
+  routines: Routine[];
+  defaultUnit: WeightUnit;
+  hasActiveWorkout: boolean;
+  onStartWorkout: (routine: Routine) => void;
+  onSaveRoutine: (routineId: string | null, name: string, splitTag: string) => void;
+  onDeleteRoutine: (routineId: string) => void;
+  onSaveExercise: (
+    routineId: string,
+    exerciseId: string | null,
+    data: Omit<Exercise, 'id'>
+  ) => void;
+  onDeleteExercise: (routineId: string, exerciseId: string) => void;
+}
+
+export function RoutinesView({
+  routines,
+  defaultUnit,
+  hasActiveWorkout,
+  onStartWorkout,
+  onSaveRoutine,
+  onDeleteRoutine,
+  onSaveExercise,
+  onDeleteExercise,
+}: RoutinesViewProps) {
+  const [routineModal, setRoutineModal] = useState<{
+    open: boolean;
+    editing: Routine | null;
+  }>({ open: false, editing: null });
+
+  const [routineName, setRoutineName] = useState('');
+  const [routineSplit, setRoutineSplit] = useState('');
+
+  const [exerciseModal, setExerciseModal] = useState<{
+    open: boolean;
+    routineId: string | null;
+    editing: Exercise | null;
+  }>({ open: false, routineId: null, editing: null });
+
+  const [exName, setExName] = useState('');
+  const [exSets, setExSets] = useState('4');
+  const [exReps, setExReps] = useState('8-10');
+  const [exWeight, setExWeight] = useState('60');
+  const [exUnit, setExUnit] = useState<WeightUnit>(defaultUnit);
+  const [exRest, setExRest] = useState('90');
+
+  const [confirmDeleteRoutineId, setConfirmDeleteRoutineId] = useState<string | null>(null);
+
+  const openNewRoutine = () => {
+    setRoutineName('');
+    setRoutineSplit('');
+    setRoutineModal({ open: true, editing: null });
+  };
+
+  const openEditRoutine = (routine: Routine) => {
+    setRoutineName(routine.name);
+    setRoutineSplit(routine.splitTag);
+    setRoutineModal({ open: true, editing: routine });
+  };
+
+  const openNewExercise = (routineId: string) => {
+    setExName('');
+    setExSets('4');
+    setExReps('8-10');
+    setExWeight('40');
+    setExUnit(defaultUnit);
+    setExRest('90');
+    setExerciseModal({ open: true, routineId, editing: null });
+  };
+
+  const openEditExercise = (routineId: string, ex: Exercise) => {
+    setExName(ex.name);
+    setExSets(String(ex.targetSets));
+    setExReps(ex.targetReps);
+    setExWeight(String(ex.targetWeight));
+    setExUnit(ex.unit);
+    setExRest(String(ex.restSeconds));
+    setExerciseModal({ open: true, routineId, editing: ex });
+  };
+
+  const handleRoutineSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!routineName.trim()) return;
+    onSaveRoutine(routineModal.editing?.id ?? null, routineName.trim(), routineSplit.trim());
+    setRoutineModal({ open: false, editing: null });
+  };
+
+  const handleExerciseSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!exerciseModal.routineId || !exName.trim()) return;
+    onSaveExercise(exerciseModal.routineId, exerciseModal.editing?.id ?? null, {
+      name: exName.trim(),
+      targetSets: Math.max(1, Math.min(20, parseInt(exSets, 10) || 3)),
+      targetReps: exReps.trim() || '10',
+      targetWeight: Math.max(0, parseFloat(exWeight) || 0),
+      unit: exUnit,
+      restSeconds: Math.max(15, Math.min(600, parseInt(exRest, 10) || 90)),
+    });
+    setExerciseModal({ open: false, routineId: null, editing: null });
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#F4F6F8]">
+            Mis Rutinas
+          </h1>
+          <p className="mt-1 text-sm text-[#A0AAB8] max-w-2xl">
+            Organiza tus entrenamientos por días o grupos musculares, define series objetivo y comienza una sesión al instante.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={openNewRoutine}
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#C4F82A] px-5 py-3 text-sm font-bold text-[#0B0D10] hover:bg-[#d2ff4d] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 min-h-[44px]"
+        >
+          <Plus className="h-4 w-4 stroke-[2.5]" />
+          Nueva Rutina
+        </button>
+      </div>
+
+      {routines.length === 0 ? (
+        <div className="rounded-2xl border border-white/[0.08] bg-[#141820] p-10 text-center">
+          <Dumbbell className="mx-auto h-10 w-10 text-[#A0AAB8]" />
+          <h2 className="mt-4 font-display text-lg font-semibold text-[#F4F6F8]">
+            Todavía no tienes rutinas creadas
+          </h2>
+          <p className="mt-1 text-sm text-[#A0AAB8]">
+            Crea tu primera rutina (ej. Pecho y Tríceps) para empezar a registrar ejercicios y cargas.
+          </p>
+          <button
+            type="button"
+            onClick={openNewRoutine}
+            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#C4F82A] px-5 py-2.5 text-sm font-bold text-[#0B0D10] hover:bg-[#d2ff4d] transition-colors min-h-[44px]"
+          >
+            <Plus className="h-4 w-4 stroke-[2.5]" />
+            Crear primera rutina
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-3">
+          {routines.map((routine) => {
+            const totalSets = routine.exercises.reduce((acc, ex) => acc + ex.targetSets, 0);
+            const isConfirmingDelete = confirmDeleteRoutineId === routine.id;
+
+            return (
+              <article
+                key={routine.id}
+                className="flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#141820] p-5"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-[#C4F82A]">
+                        {routine.splitTag || 'Rutina personalizada'}
+                      </p>
+                      <h2 className="mt-0.5 font-display text-xl font-bold text-[#F4F6F8] truncate">
+                        {routine.name}
+                      </h2>
+                      <p className="mt-1 text-xs text-[#A0AAB8] tabular-nums">
+                        {routine.exercises.length} ejercicios
+                        <span aria-hidden="true"> · </span>
+                        {totalSets} series totales
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => openEditRoutine(routine)}
+                        aria-label={`Editar rutina ${routine.name}`}
+                        className="flex h-11 w-11 items-center justify-center rounded-xl text-[#A0AAB8] hover:bg-white/[0.06] hover:text-[#F4F6F8] transition-colors"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setConfirmDeleteRoutineId(isConfirmingDelete ? null : routine.id)
+                        }
+                        aria-label={`Eliminar rutina ${routine.name}`}
+                        className="flex h-11 w-11 items-center justify-center rounded-xl text-[#A0AAB8] hover:bg-red-500/10 hover:text-red-400 transition-colors"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {isConfirmingDelete && (
+                    <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2.5 text-xs">
+                      <span className="text-red-200">¿Eliminar esta rutina?</span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteRoutineId(null)}
+                          className="rounded-lg px-2.5 py-1.5 font-medium text-[#F4F6F8] hover:bg-white/10"
+                        >
+                          Cancelar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onDeleteRoutine(routine.id);
+                            setConfirmDeleteRoutineId(null);
+                          }}
+                          className="rounded-lg bg-red-500 px-2.5 py-1.5 font-semibold text-white hover:bg-red-600"
+                        >
+                          Eliminar
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="mt-4 divide-y divide-white/[0.06] border-t border-white/[0.06]">
+                    {routine.exercises.length === 0 ? (
+                      <p className="py-6 text-center text-sm text-[#A0AAB8]">
+                        Sin ejercicios. Agrega el primero abajo.
+                      </p>
+                    ) : (
+                      routine.exercises.map((ex) => (
+                        <div
+                          key={ex.id}
+                          className="flex items-center justify-between gap-2 py-3"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-[#F4F6F8] truncate">
+                              {ex.name}
+                            </p>
+                            <p className="mt-0.5 text-xs text-[#A0AAB8] tabular-nums">
+                              {ex.targetSets} × {ex.targetReps} reps
+                              <span aria-hidden="true"> · </span>
+                              {ex.targetWeight} {ex.unit}
+                              <span aria-hidden="true"> · </span>
+                              {ex.restSeconds}s desc.
+                            </p>
+                          </div>
+
+                          <div className="flex items-center shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => openEditExercise(routine.id, ex)}
+                              aria-label={`Editar ${ex.name}`}
+                              className="flex h-10 w-10 items-center justify-center rounded-lg text-[#A0AAB8] hover:bg-white/[0.06] hover:text-[#F4F6F8] transition-colors"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onDeleteExercise(routine.id, ex.id)}
+                              aria-label={`Eliminar ${ex.name}`}
+                              className="flex h-10 w-10 items-center justify-center rounded-lg text-[#A0AAB8] hover:bg-red-500/10 hover:text-red-400 transition-colors"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                <div className="mt-5 grid grid-cols-2 gap-2.5 pt-3 border-t border-white/[0.06]">
+                  <button
+                    type="button"
+                    onClick={() => openNewExercise(routine.id)}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/[0.12] bg-[#1A1F29] px-3 py-2.5 text-sm font-semibold text-[#F4F6F8] hover:bg-[#232936] transition-colors min-h-[44px] whitespace-nowrap"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Ejercicio
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={routine.exercises.length === 0}
+                    onClick={() => onStartWorkout(routine)}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#C4F82A] px-3 py-2.5 text-sm font-bold text-[#0B0D10] hover:bg-[#d2ff4d] disabled:opacity-40 disabled:cursor-not-allowed active:scale-[0.98] transition-all min-h-[44px] whitespace-nowrap"
+                  >
+                    <Play className="h-4 w-4 fill-current" />
+                    {hasActiveWorkout ? 'Reemplazar' : 'Entrenar'}
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Modal Rutina */}
+      {routineModal.open && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-white/[0.1] bg-[#181C24] p-6 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-xl font-bold text-[#F4F6F8]">
+                {routineModal.editing ? 'Editar Rutina' : 'Nueva Rutina'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setRoutineModal({ open: false, editing: null })}
+                className="flex h-10 w-10 items-center justify-center rounded-xl text-[#A0AAB8] hover:bg-white/[0.08] hover:text-[#F4F6F8]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleRoutineSubmit} className="mt-5 space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-[#A0AAB8] mb-1.5">
+                  Nombre de la rutina
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={routineName}
+                  onChange={(e) => setRoutineName(e.target.value)}
+                  placeholder="Ej. Pecho y Tríceps"
+                  className="w-full rounded-xl border border-white/[0.12] bg-[#0F1218] px-3.5 py-2.5 text-sm text-[#F4F6F8] placeholder-[#6B7280] focus:border-[#C4F82A] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#A0AAB8] mb-1.5">
+                  Día o grupo muscular
+                </label>
+                <input
+                  type="text"
+                  value={routineSplit}
+                  onChange={(e) => setRoutineSplit(e.target.value)}
+                  placeholder="Ej. Día 1 · Empuje"
+                  className="w-full rounded-xl border border-white/[0.12] bg-[#0F1218] px-3.5 py-2.5 text-sm text-[#F4F6F8] placeholder-[#6B7280] focus:border-[#C4F82A] focus:outline-none"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setRoutineModal({ open: false, editing: null })}
+                  className="rounded-xl px-4 py-2.5 text-sm font-semibold text-[#A0AAB8] hover:text-[#F4F6F8] min-h-[44px]"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-xl bg-[#C4F82A] px-5 py-2.5 text-sm font-bold text-[#0B0D10] hover:bg-[#d2ff4d] min-h-[44px]"
+                >
+                  Guardar Rutina
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Ejercicio */}
+      {exerciseModal.open && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-white/[0.1] bg-[#181C24] p-6 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-xl font-bold text-[#F4F6F8]">
+                {exerciseModal.editing ? 'Editar Ejercicio' : 'Agregar Ejercicio'}
+              </h2>
+              <button
+                type="button"
+                onClick={() =>
+                  setExerciseModal({ open: false, routineId: null, editing: null })
+                }
+                className="flex h-10 w-10 items-center justify-center rounded-xl text-[#A0AAB8] hover:bg-white/[0.08] hover:text-[#F4F6F8]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleExerciseSubmit} className="mt-5 space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-[#A0AAB8] mb-1.5">
+                  Nombre del ejercicio
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={exName}
+                  onChange={(e) => setExName(e.target.value)}
+                  placeholder="Ej. Press de Banca Plano"
+                  className="w-full rounded-xl border border-white/[0.12] bg-[#0F1218] px-3.5 py-2.5 text-sm text-[#F4F6F8] placeholder-[#6B7280] focus:border-[#C4F82A] focus:outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[#A0AAB8] mb-1.5">
+                    Series
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={20}
+                    required
+                    value={exSets}
+                    onChange={(e) => setExSets(e.target.value)}
+                    className="w-full rounded-xl border border-white/[0.12] bg-[#0F1218] px-3.5 py-2.5 text-sm text-[#F4F6F8] tabular-nums focus:border-[#C4F82A] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#A0AAB8] mb-1.5">
+                    Repeticiones objetivo
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={exReps}
+                    onChange={(e) => setExReps(e.target.value)}
+                    placeholder="8-10"
+                    className="w-full rounded-xl border border-white/[0.12] bg-[#0F1218] px-3.5 py-2.5 text-sm text-[#F4F6F8] tabular-nums focus:border-[#C4F82A] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[#A0AAB8] mb-1.5">
+                    Peso inicial
+                  </label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    min={0}
+                    required
+                    value={exWeight}
+                    onChange={(e) => setExWeight(e.target.value)}
+                    className="w-full rounded-xl border border-white/[0.12] bg-[#0F1218] px-3.5 py-2.5 text-sm text-[#F4F6F8] tabular-nums focus:border-[#C4F82A] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#A0AAB8] mb-1.5">
+                    Descanso (segundos)
+                  </label>
+                  <input
+                    type="number"
+                    min={15}
+                    max={600}
+                    step={5}
+                    required
+                    value={exRest}
+                    onChange={(e) => setExRest(e.target.value)}
+                    className="w-full rounded-xl border border-white/[0.12] bg-[#0F1218] px-3.5 py-2.5 text-sm text-[#F4F6F8] tabular-nums focus:border-[#C4F82A] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <span className="block text-xs font-semibold text-[#A0AAB8] mb-1.5">
+                  Unidad de peso
+                </span>
+                <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#0F1218] p-1 border border-white/[0.08]">
+                  {(['kg', 'lb'] as WeightUnit[]).map((unitOption) => (
+                    <button
+                      key={unitOption}
+                      type="button"
+                      onClick={() => setExUnit(unitOption)}
+                      className={`rounded-lg py-2 text-xs font-bold uppercase transition-colors min-h-[40px] ${
+                        exUnit === unitOption
+                          ? 'bg-[#C4F82A] text-[#0B0D10]'
+                          : 'text-[#A0AAB8] hover:text-[#F4F6F8]'
+                      }`}
+                    >
+                      {unitOption}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setExerciseModal({ open: false, routineId: null, editing: null })
+                  }
+                  className="rounded-xl px-4 py-2.5 text-sm font-semibold text-[#A0AAB8] hover:text-[#F4F6F8] min-h-[44px]"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-xl bg-[#C4F82A] px-5 py-2.5 text-sm font-bold text-[#0B0D10] hover:bg-[#d2ff4d] min-h-[44px]"
+                >
+                  Guardar Ejercicio
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

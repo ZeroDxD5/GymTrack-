@@ -1,0 +1,6 @@
+{
+  "name": "GymTrack",
+  "description": "Aplicación nativa Android en Kotlin y gestor interactivo de rutinas de gimnasio, entrenamiento activo, progreso y auto-actualización vía GitHub.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

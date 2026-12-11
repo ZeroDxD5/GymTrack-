@@ -1,0 +1,157 @@
+import settingsGradle from '../../android/settings.gradle.kts?raw';
+import rootBuildGradle from '../../android/build.gradle.kts?raw';
+import gradleProperties from '../../android/gradle.properties?raw';
+import libsVersionsToml from '../../android/gradle/libs.versions.toml?raw';
+import appBuildGradle from '../../android/app/build.gradle.kts?raw';
+import androidManifest from '../../android/app/src/main/AndroidManifest.xml?raw';
+import filePathsXml from '../../android/app/src/main/res/xml/file_paths.xml?raw';
+import stringsXml from '../../android/app/src/main/res/values/strings.xml?raw';
+import themesXml from '../../android/app/src/main/res/values/themes.xml?raw';
+import entitiesKt from '../../android/app/src/main/java/com/gymtrack/app/data/model/Entities.kt?raw';
+import daoKt from '../../android/app/src/main/java/com/gymtrack/app/data/local/GymTrackDao.kt?raw';
+import databaseKt from '../../android/app/src/main/java/com/gymtrack/app/data/local/GymTrackDatabase.kt?raw';
+import activeStoreKt from '../../android/app/src/main/java/com/gymtrack/app/data/local/ActiveWorkoutStore.kt?raw';
+import updaterKt from '../../android/app/src/main/java/com/gymtrack/app/data/update/GitHubUpdateManager.kt?raw';
+import themeKt from '../../android/app/src/main/java/com/gymtrack/app/ui/theme/Theme.kt?raw';
+import viewModelKt from '../../android/app/src/main/java/com/gymtrack/app/ui/viewmodel/GymTrackViewModel.kt?raw';
+import routinesScreenKt from '../../android/app/src/main/java/com/gymtrack/app/ui/screens/RoutinesScreen.kt?raw';
+import activeScreenKt from '../../android/app/src/main/java/com/gymtrack/app/ui/screens/ActiveWorkoutScreen.kt?raw';
+import historyScreenKt from '../../android/app/src/main/java/com/gymtrack/app/ui/screens/HistoryProgressScreen.kt?raw';
+import settingsScreenKt from '../../android/app/src/main/java/com/gymtrack/app/ui/screens/SettingsScreen.kt?raw';
+import mainActivityKt from '../../android/app/src/main/java/com/gymtrack/app/MainActivity.kt?raw';
+
+export interface AndroidSourceFile {
+  path: string;
+  category: 'Gradle & Manifest' | 'Datos (Room & DataStore)' | 'Auto-Actualización GitHub' | 'UI Jetpack Compose';
+  summary: string;
+  content: string;
+}
+
+export const ANDROID_PROJECT_FILES: AndroidSourceFile[] = [
+  {
+    path: 'app/build.gradle.kts',
+    category: 'Gradle & Manifest',
+    summary: 'Lee APP_VERSION_NAME, APP_VERSION_CODE y APP_RELEASE_URL desde variables de entorno.',
+    content: appBuildGradle,
+  },
+  {
+    path: 'app/src/main/AndroidManifest.xml',
+    category: 'Gradle & Manifest',
+    summary: 'Declara REQUEST_INSTALL_PACKAGES, VIBRATE, INTERNET y el FileProvider para instalar APKs.',
+    content: androidManifest,
+  },
+  {
+    path: 'app/src/main/res/xml/file_paths.xml',
+    category: 'Gradle & Manifest',
+    summary: 'Rutas seguras expuestas por FileProvider para cache/updates y descargas.',
+    content: filePathsXml,
+  },
+  {
+    path: 'gradle/libs.versions.toml',
+    category: 'Gradle & Manifest',
+    summary: 'Catálogo de versiones: Compose BOM, Room, DataStore, OkHttp y KSP.',
+    content: libsVersionsToml,
+  },
+  {
+    path: 'settings.gradle.kts',
+    category: 'Gradle & Manifest',
+    summary: 'Configuración de repositorios y módulo :app.',
+    content: settingsGradle,
+  },
+  {
+    path: 'build.gradle.kts',
+    category: 'Gradle & Manifest',
+    summary: 'Plugins de Android, Kotlin y KSP a nivel raíz.',
+    content: rootBuildGradle,
+  },
+  {
+    path: 'gradle.properties',
+    category: 'Gradle & Manifest',
+    summary: 'Opciones JVM y AndroidX.',
+    content: gradleProperties,
+  },
+  {
+    path: 'app/src/main/res/values/strings.xml',
+    category: 'Gradle & Manifest',
+    summary: 'Nombre de la aplicación GymTrack.',
+    content: stringsXml,
+  },
+  {
+    path: 'app/src/main/res/values/themes.xml',
+    category: 'Gradle & Manifest',
+    summary: 'Tema oscuro de ventana y barras del sistema.',
+    content: themesXml,
+  },
+  {
+    path: 'app/src/main/java/com/gymtrack/app/data/update/GitHubUpdateManager.kt',
+    category: 'Auto-Actualización GitHub',
+    summary: 'Consulta /releases/latest (Accept: application/vnd.github+json, User-Agent: Android-App), descarga el .apk directamente desde browser_download_url sin token e instala con FileProvider.',
+    content: updaterKt,
+  },
+  {
+    path: 'app/src/main/java/com/gymtrack/app/data/model/Entities.kt',
+    category: 'Datos (Room & DataStore)',
+    summary: 'Entidades Room: RoutineEntity, ExerciseEntity, WorkoutSessionEntity y CompletedSetEntity.',
+    content: entitiesKt,
+  },
+  {
+    path: 'app/src/main/java/com/gymtrack/app/data/local/GymTrackDao.kt',
+    category: 'Datos (Room & DataStore)',
+    summary: 'Consultas reactivas Flow, transacciones de guardado y evolución de peso máximo.',
+    content: daoKt,
+  },
+  {
+    path: 'app/src/main/java/com/gymtrack/app/data/local/GymTrackDatabase.kt',
+    category: 'Datos (Room & DataStore)',
+    summary: 'Base de datos Room singleton con rutinas iniciales precargadas.',
+    content: databaseKt,
+  },
+  {
+    path: 'app/src/main/java/com/gymtrack/app/data/local/ActiveWorkoutStore.kt',
+    category: 'Datos (Room & DataStore)',
+    summary: 'Persistencia inmediata en DataStore del entrenamiento activo y preferencias.',
+    content: activeStoreKt,
+  },
+  {
+    path: 'app/src/main/java/com/gymtrack/app/ui/viewmodel/GymTrackViewModel.kt',
+    category: 'UI Jetpack Compose',
+    summary: 'Estado reactivo, temporizador de descanso con alertas y flujo de actualizaciones.',
+    content: viewModelKt,
+  },
+  {
+    path: 'app/src/main/java/com/gymtrack/app/ui/theme/Theme.kt',
+    category: 'UI Jetpack Compose',
+    summary: 'Paleta oscura de alto contraste con acento verde neón (#C4F82A).',
+    content: themeKt,
+  },
+  {
+    path: 'app/src/main/java/com/gymtrack/app/ui/screens/RoutinesScreen.kt',
+    category: 'UI Jetpack Compose',
+    summary: 'CRUD completo de rutinas y ejercicios en Jetpack Compose.',
+    content: routinesScreenKt,
+  },
+  {
+    path: 'app/src/main/java/com/gymtrack/app/ui/screens/ActiveWorkoutScreen.kt',
+    category: 'UI Jetpack Compose',
+    summary: 'Registro rápido de series, peso real y temporizador de descanso integrado.',
+    content: activeScreenKt,
+  },
+  {
+    path: 'app/src/main/java/com/gymtrack/app/ui/screens/HistoryProgressScreen.kt',
+    category: 'UI Jetpack Compose',
+    summary: 'Historial de sesiones y gráfica Canvas de evolución de peso máximo.',
+    content: historyScreenKt,
+  },
+  {
+    path: 'app/src/main/java/com/gymtrack/app/ui/screens/SettingsScreen.kt',
+    category: 'UI Jetpack Compose',
+    summary: 'Ajustes de unidad, alertas y botón Buscar actualizaciones de GitHub.',
+    content: settingsScreenKt,
+  },
+  {
+    path: 'app/src/main/java/com/gymtrack/app/MainActivity.kt',
+    category: 'UI Jetpack Compose',
+    summary: 'Navegación inferior y punto de entrada Compose.',
+    content: mainActivityKt,
+  },
+];
