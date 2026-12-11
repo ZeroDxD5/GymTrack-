@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bell, CheckCircle2, Download, RefreshCw, ShieldCheck, Volume2, Vibrate } from 'lucide-react';
+import { Bell, CheckCircle2, Download, RefreshCw, ShieldCheck, Sparkles, Volume2, Vibrate } from 'lucide-react';
 import { UserSettings, WeightUnit } from '../types/gym';
 import { playRestAlert } from '../utils/soundAndHaptics';
 
@@ -7,6 +7,7 @@ interface SettingsViewProps {
   settings: UserSettings;
   onUpdateSettings: (patch: Partial<UserSettings>) => void;
   onOpenAndroidCode: () => void;
+  onReopenOnboarding: () => void;
 }
 
 type UpdateCheckStatus =
@@ -26,6 +27,7 @@ export function SettingsView({
   settings,
   onUpdateSettings,
   onOpenAndroidCode,
+  onReopenOnboarding,
 }: SettingsViewProps) {
   const [updateStatus, setUpdateStatus] = useState<UpdateCheckStatus>({ state: 'idle' });
   const [testReleaseUrl, setTestReleaseUrl] = useState(settings.releaseUrlPreview);
@@ -190,7 +192,7 @@ export function SettingsView({
             </button>
           </div>
 
-          <div className="border-t border-white/[0.06] pt-4">
+          <div className="flex flex-wrap gap-2.5 border-t border-white/[0.06] pt-4">
             <button
               type="button"
               onClick={() =>
@@ -200,6 +202,15 @@ export function SettingsView({
             >
               <Bell className="h-4 w-4 text-[#C4F82A]" />
               Probar alerta de descanso
+            </button>
+
+            <button
+              type="button"
+              onClick={onReopenOnboarding}
+              className="inline-flex items-center gap-2 rounded-xl border border-[#C4F82A]/50 bg-[#1A2016] px-4 py-2.5 text-sm font-bold text-[#C4F82A] hover:bg-[#232C1D] min-h-[44px]"
+            >
+              <Sparkles className="h-4 w-4" />
+              Rehacer cuestionario inicial
             </button>
           </div>
         </section>

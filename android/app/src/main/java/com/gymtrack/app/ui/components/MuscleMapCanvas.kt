@@ -273,13 +273,13 @@ private fun DrawScope.drawFrontBody(colorFor: (MuscleGroup) -> Color) {
 
     // Pantorrillas frontales
     drawRoundRect(
-        color = baseBody,
+        color = colorFor(MuscleGroup.CALVES),
         topLeft = Offset(cx - w * 0.155f, h * 0.745f),
         size = Size(w * 0.1f, h * 0.19f),
         cornerRadius = CornerRadius(14f, 14f)
     )
     drawRoundRect(
-        color = baseBody,
+        color = colorFor(MuscleGroup.CALVES),
         topLeft = Offset(cx + w * 0.055f, h * 0.745f),
         size = Size(w * 0.1f, h * 0.19f),
         cornerRadius = CornerRadius(14f, 14f)
@@ -398,13 +398,13 @@ private fun DrawScope.drawBackBody(colorFor: (MuscleGroup) -> Color) {
 
     // Gemelos
     drawRoundRect(
-        color = baseBody,
+        color = colorFor(MuscleGroup.CALVES),
         topLeft = Offset(cx - w * 0.155f, h * 0.745f),
         size = Size(w * 0.1f, h * 0.19f),
         cornerRadius = CornerRadius(14f, 14f)
     )
     drawRoundRect(
-        color = baseBody,
+        color = colorFor(MuscleGroup.CALVES),
         topLeft = Offset(cx + w * 0.055f, h * 0.745f),
         size = Size(w * 0.1f, h * 0.19f),
         cornerRadius = CornerRadius(14f, 14f)

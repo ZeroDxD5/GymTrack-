@@ -24,6 +24,7 @@ import viewModelKt from '../../android/app/src/main/java/com/gymtrack/app/ui/vie
 import muscleMapCanvasKt from '../../android/app/src/main/java/com/gymtrack/app/ui/components/MuscleMapCanvas.kt?raw';
 import stepAnimatorCanvasKt from '../../android/app/src/main/java/com/gymtrack/app/ui/components/ExerciseStepAnimatorCanvas.kt?raw';
 import routinesScreenKt from '../../android/app/src/main/java/com/gymtrack/app/ui/screens/RoutinesScreen.kt?raw';
+import onboardingScreenKt from '../../android/app/src/main/java/com/gymtrack/app/ui/screens/OnboardingScreen.kt?raw';
 import catalogScreenKt from '../../android/app/src/main/java/com/gymtrack/app/ui/screens/CatalogScreen.kt?raw';
 import activeScreenKt from '../../android/app/src/main/java/com/gymtrack/app/ui/screens/ActiveWorkoutScreen.kt?raw';
 import historyScreenKt from '../../android/app/src/main/java/com/gymtrack/app/ui/screens/HistoryProgressScreen.kt?raw';
@@ -143,19 +144,19 @@ export const ANDROID_PROJECT_FILES: AndroidSourceFile[] = [
   {
     path: 'app/src/main/java/com/gymtrack/app/data/local/GymTrackDatabase.kt',
     category: 'Datos (Room & DataStore)',
-    summary: 'Base de datos Room v3 singleton con catálogo ampliado y rutinas iniciales precargadas.',
+    summary: 'Base de datos Room v4 singleton con catálogo de 54 ejercicios y rutinas iniciales.',
     content: databaseKt,
   },
   {
     path: 'app/src/main/java/com/gymtrack/app/data/local/CatalogSeedData.kt',
     category: 'Datos (Room & DataStore)',
-    summary: 'Catálogo precargado con guía paso a paso, errores comunes, Kegel, postura y respiración.',
+    summary: 'Catálogo de 54 ejercicios con bandas elásticas, gemelos, Kegel, respiración y técnica paso a paso.',
     content: catalogSeedKt,
   },
   {
     path: 'app/src/main/java/com/gymtrack/app/data/local/PlanGenerator.kt',
     category: 'Datos (Room & DataStore)',
-    summary: 'Generador semanal automático por objetivo (Hipertrofia, Fuerza, Grasa, Postura), días y equipo.',
+    summary: 'Generador semanal de 2 a 5 días por objetivo, equipamiento y nivel de dificultad.',
     content: planGeneratorKt,
   },
   {
@@ -187,6 +188,12 @@ export const ANDROID_PROJECT_FILES: AndroidSourceFile[] = [
     category: 'UI Jetpack Compose',
     summary: 'Paleta oscura de alto contraste con acento verde neón (#C4F82A).',
     content: themeKt,
+  },
+  {
+    path: 'app/src/main/java/com/gymtrack/app/ui/screens/OnboardingScreen.kt',
+    category: 'UI Jetpack Compose',
+    summary: 'Cuestionario inicial de bienvenida (4 preguntas) con generación automática de rutinas.',
+    content: onboardingScreenKt,
   },
   {
     path: 'app/src/main/java/com/gymtrack/app/ui/screens/RoutinesScreen.kt',

@@ -20,6 +20,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,7 +43,8 @@ fun SettingsScreen(
     onToggleSound: (Boolean) -> Unit,
     onToggleVibration: (Boolean) -> Unit,
     onCheckUpdates: () -> Unit,
-    onDownloadAndInstall: (GitHubReleaseInfo) -> Unit
+    onDownloadAndInstall: (GitHubReleaseInfo) -> Unit,
+    onReopenOnboarding: () -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -122,6 +124,34 @@ fun SettingsScreen(
                         Switch(
                             checked = preferences.vibrationAlertEnabled,
                             onCheckedChange = onToggleVibration
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = GymColors.Surface),
+                border = BorderStroke(1.dp, GymColors.BorderSubtle),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Plan Personalizado", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = "Vuelve a responder el cuestionario de bienvenida para ajustar tu propósito, días y equipo.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = GymColors.TextSecondary
+                    )
+                    OutlinedButton(
+                        onClick = onReopenOnboarding,
+                        border = BorderStroke(1.dp, GymColors.VoltLime),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "Rehacer cuestionario inicial",
+                            color = GymColors.VoltLime,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }

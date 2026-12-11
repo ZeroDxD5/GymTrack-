@@ -831,9 +831,10 @@ function PlanGeneratorModal({
           <span className="block text-xs font-bold text-[#C4F82A]">
             2. Días por semana
           </span>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {[
-              { days: 3, desc: 'Full Body / E-T-P' },
+              { days: 2, desc: 'Full Body' },
+              { days: 3, desc: 'E-T-P' },
               { days: 4, desc: 'Torso / Pierna' },
               { days: 5, desc: '5 días completo' },
             ].map((item) => (

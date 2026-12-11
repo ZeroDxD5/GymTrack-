@@ -26,7 +26,8 @@ enum class ExerciseCategory(val label: String) {
     STRENGTH("Fuerza y Gimnasio"),
     POSTURE("Postura y Corrección"),
     PELVIC_FLOOR("Suelo Pélvico (Kegel)"),
-    BREATHING_MOBILITY("Respiración y Movilidad")
+    BREATHING_MOBILITY("Respiración y Movilidad"),
+    BANDS("Elásticos y Bandas")
 }
 
 enum class MuscleGroup(val label: String) {
@@ -39,6 +40,7 @@ enum class MuscleGroup(val label: String) {
     QUADS("Cuádriceps"),
     HAMSTRINGS("Isquiotibiales"),
     GLUTES("Glúteos"),
+    CALVES("Gemelos"),
     NECK_JAW("Cuello y Submentoniana"),
     PELVIC_FLOOR("Suelo Pélvico"),
     HIPS_FLEXORS("Cadera")
@@ -64,16 +66,17 @@ enum class AnimationType {
 }
 
 enum class TrainingGoal(val label: String, val subtitle: String) {
-    HIPERTROFIA("Hipertrofia", "Ganar masa muscular y volumen"),
-    FUERZA("Fuerza", "Progresión de cargas máximas y básicos"),
-    PERDIDA_GRASA("Pérdida de grasa", "Alta densidad metabólica y gasto calórico"),
-    POSTURA_SALUD("Postura y Salud", "Kegel, corrección de joroba/papada y respiración")
+    HIPERTROFIA("Ganar masa muscular", "Hipertrofia, volumen y desarrollo muscular"),
+    PERDIDA_GRASA("Bajar de peso / Tonificar", "Mayor gasto calórico y resistencia metabólica"),
+    FUERZA("Fuerza y rendimiento", "Progresión de cargas máximas y levantamientos base"),
+    POSTURA_CORRECCION("Corregir postura (Joroba / Papada)", "Alineación cervical, escapular y espalda alta"),
+    PELVICO_RESPIRACION("Salud pélvica y Respiración", "Kegel funcional, descarga pélvica y control del estrés")
 }
 
 enum class EquipmentType(val label: String) {
     GIMNASIO("Gimnasio completo"),
-    MANCUERNAS("Solo mancuernas"),
-    SIN_EQUIPO("Sin equipo (en casa)")
+    MANCUERNAS("En casa con mancuernas/elásticos"),
+    SIN_EQUIPO("En casa sin equipo")
 }
 
 @Entity(tableName = "catalog_exercises")

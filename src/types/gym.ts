@@ -6,7 +6,8 @@ export type ExerciseCategory =
   | 'strength'
   | 'posture'
   | 'pelvic_floor'
-  | 'breathing_mobility';
+  | 'breathing_mobility'
+  | 'bands';
 
 export type MuscleGroup =
   | 'chest'
@@ -18,6 +19,7 @@ export type MuscleGroup =
   | 'quads'
   | 'hamstrings'
   | 'glutes'
+  | 'calves'
   | 'neck_jaw'
   | 'pelvic_floor'
   | 'hips_flexors';
@@ -41,9 +43,10 @@ export type AnimationType =
 
 export type TrainingGoal =
   | 'hipertrofia'
-  | 'fuerza'
   | 'perdida_grasa'
-  | 'postura_salud';
+  | 'fuerza'
+  | 'postura_correccion'
+  | 'pelvico_respiracion';
 
 export type EquipmentType =
   | 'gimnasio'

@@ -4,6 +4,7 @@ import { ActiveWorkoutView } from './components/ActiveWorkoutView';
 import { AndroidCodeExplorer } from './components/AndroidCodeExplorer';
 import { CatalogView } from './components/CatalogView';
 import { HistoryProgressView } from './components/HistoryProgressView';
+import { OnboardingView } from './components/OnboardingView';
 import { RoutinesView } from './components/RoutinesView';
 import { SettingsView } from './components/SettingsView';
 import {
@@ -38,6 +39,7 @@ const STORAGE_KEYS = {
   HISTORY: 'gymtrack_history_v2',
   ACTIVE: 'gymtrack_active_workout_v2',
   SETTINGS: 'gymtrack_settings_v2',
+  ONBOARDING_COMPLETED: 'gymtrack_onboarding_completed_v1',
 };
 
 function readStorage<T>(key: string, fallback: T): T {
@@ -64,6 +66,12 @@ export default function App() {
   const [settings, setSettings] = useState<UserSettings>(() =>
     readStorage<UserSettings>(STORAGE_KEYS.SETTINGS, DEFAULT_SETTINGS)
   );
+  const [showOnboarding, setShowOnboarding] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const completed = window.localStorage.getItem(STORAGE_KEYS.ONBOARDING_COMPLETED) === 'true';
+    const storedRoutines = readStorage<Routine[]>(STORAGE_KEYS.ROUTINES, DEFAULT_ROUTINES);
+    return !completed || storedRoutines.length === 0;
+  });
 
   const [activeTab, setActiveTab] = useState<AppTab>(() =>
     activeWorkout ? 'active' : 'routines'
@@ -243,6 +251,31 @@ export default function App() {
       settings.defaultUnit
     );
     setRoutines((prev) => (replaceExisting ? generated : [...prev, ...generated]));
+  };
+
+  const handleCompleteOnboarding = (
+    goal: TrainingGoal,
+    daysPerWeek: number,
+    equipment: EquipmentType,
+    difficulty: DifficultyLevel
+  ) => {
+    const generated = generateWeeklyPlan(
+      goal,
+      daysPerWeek,
+      equipment,
+      difficulty,
+      settings.defaultUnit
+    );
+    setRoutines(generated);
+    window.localStorage.setItem(STORAGE_KEYS.ONBOARDING_COMPLETED, 'true');
+    setShowOnboarding(false);
+    setActiveTab('routines');
+  };
+
+  const handleSkipOnboarding = () => {
+    window.localStorage.setItem(STORAGE_KEYS.ONBOARDING_COMPLETED, 'true');
+    setShowOnboarding(false);
+    setActiveTab('routines');
   };
 
   // --- Handlers de Entrenamiento Activo ---
@@ -428,6 +461,15 @@ export default function App() {
     { id: 'settings', label: 'Ajustes', icon: Settings },
   ];
 
+  if (showOnboarding) {
+    return (
+      <OnboardingView
+        onCompleteWithPlan={handleCompleteOnboarding}
+        onSkip={handleSkipOnboarding}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#0B0D10] text-[#F4F6F8] pb-24 md:pb-10">
       {/* Top Bar Contract: 3 zones separated by gap-8 */}
@@ -553,6 +595,7 @@ export default function App() {
               setSettings((prev) => ({ ...prev, ...patch }))
             }
             onOpenAndroidCode={() => setActiveTab('android')}
+            onReopenOnboarding={() => setShowOnboarding(true)}
           />
         )}
 

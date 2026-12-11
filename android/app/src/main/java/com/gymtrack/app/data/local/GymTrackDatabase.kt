@@ -25,7 +25,7 @@ import kotlinx.coroutines.launch
         WorkoutSessionEntity::class,
         CompletedSetEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 @TypeConverters(GymTrackConverters::class)

@@ -62,8 +62,8 @@ export function MuscleMapSvg({
             <rect x="45" y="126" width="20" height="48" rx="9" fill={fillFor('quads')} />
             <rect x="75" y="126" width="20" height="48" rx="9" fill={fillFor('quads')} />
             {/* Pantorrillas */}
-            <rect x="48" y="178" width="15" height="44" rx="7" fill="#1D232E" />
-            <rect x="77" y="178" width="15" height="44" rx="7" fill="#1D232E" />
+            <rect x="48" y="178" width="15" height="44" rx="7" fill={fillFor('calves')} />
+            <rect x="77" y="178" width="15" height="44" rx="7" fill={fillFor('calves')} />
           </svg>
         </div>
 
@@ -102,8 +102,8 @@ export function MuscleMapSvg({
             <rect x="46" y="134" width="19" height="40" rx="8" fill={fillFor('hamstrings')} />
             <rect x="75" y="134" width="19" height="40" rx="8" fill={fillFor('hamstrings')} />
             {/* Gemelos */}
-            <rect x="48" y="178" width="15" height="44" rx="7" fill="#1D232E" />
-            <rect x="77" y="178" width="15" height="44" rx="7" fill="#1D232E" />
+            <rect x="48" y="178" width="15" height="44" rx="7" fill={fillFor('calves')} />
+            <rect x="77" y="178" width="15" height="44" rx="7" fill={fillFor('calves')} />
           </svg>
         </div>
       </div>

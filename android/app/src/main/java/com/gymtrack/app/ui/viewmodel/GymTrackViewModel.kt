@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
@@ -88,6 +89,14 @@ class GymTrackViewModel(application: Application) : AndroidViewModel(application
 
     private val _updateState = MutableStateFlow<UpdateUiState>(UpdateUiState.Idle)
     val updateState: StateFlow<UpdateUiState> = _updateState.asStateFlow()
+
+    private val _forceShowOnboarding = MutableStateFlow(false)
+    val showOnboarding: StateFlow<Boolean?> = combine(
+        workoutStore.preferencesFlow,
+        _forceShowOnboarding
+    ) { prefs, force ->
+        !prefs.onboardingCompleted || force
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private var timerJob: Job? = null
 
@@ -174,6 +183,43 @@ class GymTrackViewModel(application: Application) : AndroidViewModel(application
                 routinesWithExercises = plan
             )
         }
+    }
+
+    fun completeOnboardingWithPlan(
+        goal: TrainingGoal,
+        daysPerWeek: Int,
+        equipment: EquipmentType,
+        difficulty: DifficultyLevel,
+        onFinished: () -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            val plan = PlanGenerator.generateWeeklyPlan(
+                goal = goal,
+                daysPerWeek = daysPerWeek,
+                equipment = equipment,
+                difficulty = difficulty,
+                unit = preferences.value.defaultUnit
+            )
+            dao.saveGeneratedPlan(
+                replaceExisting = true,
+                routinesWithExercises = plan
+            )
+            workoutStore.setOnboardingCompleted(true)
+            _forceShowOnboarding.value = false
+            onFinished()
+        }
+    }
+
+    fun skipOnboarding(onFinished: () -> Unit = {}) {
+        viewModelScope.launch {
+            workoutStore.setOnboardingCompleted(true)
+            _forceShowOnboarding.value = false
+            onFinished()
+        }
+    }
+
+    fun reopenOnboarding() {
+        _forceShowOnboarding.value = true
     }
 
     fun saveExercise(

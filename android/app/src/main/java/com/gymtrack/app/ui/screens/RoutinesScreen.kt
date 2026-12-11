@@ -510,7 +510,7 @@ private fun PlanGeneratorDialog(
 
                 Text("Días por semana:", style = MaterialTheme.typography.labelMedium, color = GymColors.VoltLime, fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(3, 4, 5).forEach { days ->
+                    listOf(2, 3, 4, 5).forEach { days ->
                         FilterChip(
                             selected = daysPerWeek == days,
                             onClick = { daysPerWeek = days },

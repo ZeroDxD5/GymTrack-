@@ -25,65 +25,131 @@ function buildDayBlueprints(
   days: number,
   equipment: EquipmentType
 ): DayBlueprint[] {
-  if (goal === 'postura_salud') {
+  if (goal === 'postura_correccion') {
     const allDays: DayBlueprint[] = [
       {
         title: 'Postura Cervical y Espalda Alta',
-        splitTag: 'Día 1 · Corrección',
+        splitTag: 'Día 1 · Antijoroba',
         exerciseIds: [
           'cat-shoulder-mobility',
-          'cat-chin-tucks',
           'cat-wall-angels',
+          'cat-chin-tucks',
           'cat-doorway-pec-stretch',
-          'cat-thoracic-extension',
-          'cat-diaphragmatic-breath',
+          'cat-face-pulls',
+          'cat-submental-massage',
         ],
       },
       {
-        title: 'Suelo Pélvico y Core Profundo',
-        splitTag: 'Día 2 · Kegel y Cadera',
+        title: 'Movilidad Dorsal y Mandibular',
+        splitTag: 'Día 2 · Columna y Cuello',
         exerciseIds: [
-          'cat-hip-opener',
-          'cat-kegel-fast',
-          'cat-kegel-hold',
-          'cat-glute-bridge-pelvic',
-          'cat-plank',
-          'cat-box-breathing',
-        ],
-      },
-      {
-        title: 'Movilidad Global y Antijoroba',
-        splitTag: 'Día 3 · Movilidad',
-        exerciseIds: [
-          'cat-shoulder-mobility',
+          'cat-cat-cow',
+          'cat-thoracic-quadruped',
           'cat-thoracic-extension',
-          'cat-chin-tucks',
           'cat-mewing',
-          'cat-hamstring-stretch',
+          'cat-jaw-resistance',
           'cat-diaphragmatic-breath',
         ],
       },
       {
-        title: 'Activación Pélvica y Postural',
-        splitTag: 'Día 4 · Integración',
+        title: 'Estabilidad Escapular y Core',
+        splitTag: 'Día 3 · Corrección',
         exerciseIds: [
-          'cat-hip-opener',
-          'cat-glute-bridge-pelvic',
           'cat-wall-angels',
-          'cat-mewing',
-          'cat-kegel-hold',
-          'cat-box-breathing',
+          'cat-band-chest-pullapart',
+          'cat-bird-dog',
+          'cat-dead-bug',
+          'cat-chin-tucks',
+          'cat-physiological-sigh',
         ],
       },
       {
-        title: 'Descarga Muscular y Respiración',
+        title: 'Cadena Posterior y Cuello',
+        splitTag: 'Día 4 · Alineación',
+        exerciseIds: [
+          'cat-cat-cow',
+          'cat-superman',
+          'cat-band-seated-row',
+          'cat-doorway-pec-stretch',
+          'cat-mewing',
+          'cat-diaphragmatic-breath',
+        ],
+      },
+      {
+        title: 'Descarga Cervical y Movilidad',
         splitTag: 'Día 5 · Recuperación',
         exerciseIds: [
-          'cat-doorway-pec-stretch',
+          'cat-thoracic-quadruped',
           'cat-hamstring-stretch',
           'cat-chin-tucks',
-          'cat-kegel-fast',
+          'cat-submental-massage',
+          'cat-jaw-resistance',
+          'cat-box-breathing',
+        ],
+      },
+    ];
+    return allDays.slice(0, days);
+  }
+
+  if (goal === 'pelvico_respiracion') {
+    const allDays: DayBlueprint[] = [
+      {
+        title: 'Control Pélvico y Diafragma',
+        splitTag: 'Día 1 · Base Pélvica',
+        exerciseIds: [
           'cat-diaphragmatic-breath',
+          'cat-kegel-supine',
+          'cat-kegel-fast',
+          'cat-glute-bridge-pelvic',
+          'cat-dead-bug',
+          'cat-physiological-sigh',
+        ],
+      },
+      {
+        title: 'Resistencia Pélvica y Cadera',
+        splitTag: 'Día 2 · Cadera y Core',
+        exerciseIds: [
+          'cat-hip-opener',
+          'cat-kegel-hold',
+          'cat-kegel-seated',
+          'cat-bird-dog',
+          'cat-pelvic-happy-baby',
+          'cat-nadi-shodhana',
+        ],
+      },
+      {
+        title: 'Integración Postural y Respiración',
+        splitTag: 'Día 3 · Equilibrio',
+        exerciseIds: [
+          'cat-box-breathing',
+          'cat-glute-bridge-pelvic',
+          'cat-kegel-seated',
+          'cat-side-plank',
+          'cat-pelvic-happy-baby',
+          'cat-physiological-sigh',
+        ],
+      },
+      {
+        title: 'Fuerza Suave de Core y Pelvis',
+        splitTag: 'Día 4 · Estabilidad',
+        exerciseIds: [
+          'cat-diaphragmatic-breath',
+          'cat-kegel-supine',
+          'cat-kegel-fast',
+          'cat-band-monster-walk',
+          'cat-hip-opener',
+          'cat-nadi-shodhana',
+        ],
+      },
+      {
+        title: 'Descarga Pélvica y Calma Neural',
+        splitTag: 'Día 5 · Relajación',
+        exerciseIds: [
+          'cat-pelvic-happy-baby',
+          'cat-hamstring-stretch',
+          'cat-kegel-hold',
+          'cat-diaphragmatic-breath',
+          'cat-physiological-sigh',
         ],
       },
     ];
@@ -94,56 +160,116 @@ function buildDayBlueprints(
     equipment === 'gimnasio'
       ? 'cat-bench-press'
       : equipment === 'mancuernas'
-        ? 'cat-dumbbell-press'
+        ? 'cat-incline-db-press'
         : 'cat-pushups';
+
+  const pressSec =
+    equipment === 'gimnasio'
+      ? 'cat-incline-db-press'
+      : equipment === 'mancuernas'
+        ? 'cat-chest-flyes'
+        : 'cat-diamond-pushups';
 
   const pullMain =
     equipment === 'gimnasio'
-      ? 'cat-pullups'
+      ? 'cat-lat-pulldown'
       : equipment === 'mancuernas'
         ? 'cat-dumbbell-row'
         : 'cat-wall-angels';
 
-  const squatMain = equipment === 'gimnasio' ? 'cat-squat' : 'cat-lunges';
+  const pullSec =
+    equipment === 'gimnasio'
+      ? 'cat-barbell-row'
+      : equipment === 'mancuernas'
+        ? 'cat-band-seated-row'
+        : 'cat-superman';
+
+  const squatMain =
+    equipment === 'gimnasio'
+      ? 'cat-squat'
+      : equipment === 'mancuernas'
+        ? 'cat-bulgarian-squat'
+        : 'cat-lunges';
 
   const hingeMain =
-    equipment === 'gimnasio' ? 'cat-deadlift' : 'cat-glute-bridge-pelvic';
+    equipment === 'gimnasio'
+      ? 'cat-romanian-deadlift'
+      : equipment === 'mancuernas'
+        ? 'cat-hip-thrust'
+        : 'cat-glute-bridge-pelvic';
+
+  const armIso =
+    equipment === 'gimnasio'
+      ? 'cat-hammer-curl'
+      : equipment === 'mancuernas'
+        ? 'cat-band-triceps-ext'
+        : 'cat-bench-dips';
+
+  if (days === 2) {
+    return [
+      {
+        title: 'Día 1 · Full Body A (Empuje y Cuádriceps)',
+        splitTag: 'Día 1 · Full Body',
+        exerciseIds: [
+          'cat-shoulder-mobility',
+          squatMain,
+          pressMain,
+          pullMain,
+          'cat-lateral-raises',
+          'cat-dead-bug',
+        ],
+      },
+      {
+        title: 'Día 2 · Full Body B (Posterior y Brazos)',
+        splitTag: 'Día 2 · Full Body',
+        exerciseIds: [
+          'cat-hip-opener',
+          hingeMain,
+          pressSec,
+          pullSec,
+          armIso,
+          'cat-plank',
+        ],
+      },
+    ];
+  }
 
   if (days === 3) {
     return [
       {
-        title: 'Día 1 · Empuje (Pecho, Hombro, Core)',
+        title: 'Día 1 · Empuje (Pecho, Hombro, Tríceps)',
         splitTag: 'Día 1 · Empuje',
         exerciseIds: [
           'cat-shoulder-mobility',
           pressMain,
-          'cat-pushups',
-          'cat-doorway-pec-stretch',
+          pressSec,
+          'cat-lateral-raises',
+          armIso,
           'cat-plank',
-          'cat-box-breathing',
         ],
       },
       {
-        title: 'Día 2 · Tirón y Postura',
+        title: 'Día 2 · Tirón (Espalda, Bíceps, Postura)',
         splitTag: 'Día 2 · Tirón',
         exerciseIds: [
-          'cat-thoracic-extension',
+          'cat-cat-cow',
           pullMain,
-          'cat-dumbbell-row',
-          'cat-wall-angels',
-          'cat-chin-tucks',
-          'cat-diaphragmatic-breath',
+          pullSec,
+          'cat-face-pulls',
+          'cat-hammer-curl',
+          'cat-dead-bug',
         ],
       },
       {
-        title: 'Día 3 · Piernas y Suelo Pélvico',
+        title: 'Día 3 · Piernas, Glúteos y Core',
         splitTag: 'Día 3 · Piernas',
         exerciseIds: [
           'cat-hip-opener',
           squatMain,
           hingeMain,
-          'cat-hamstring-stretch',
-          'cat-kegel-hold',
+          'cat-calf-raises',
+          'cat-russian-twists',
+          'cat-physiological-sigh',
         ],
       },
     ];
@@ -157,45 +283,45 @@ function buildDayBlueprints(
         exerciseIds: [
           'cat-shoulder-mobility',
           pressMain,
-          'cat-dumbbell-press',
-          'cat-pushups',
-          'cat-doorway-pec-stretch',
-          'cat-plank',
+          pressSec,
+          'cat-lateral-raises',
+          'cat-bench-dips',
+          'cat-dead-bug',
         ],
       },
       {
-        title: 'Día 2 · Pierna Fuerza y Cadera',
+        title: 'Día 2 · Pierna Cuádriceps y Gemelos',
         splitTag: 'Día 2 · Pierna A',
         exerciseIds: [
           'cat-hip-opener',
           squatMain,
-          'cat-lunges',
-          'cat-glute-bridge-pelvic',
-          'cat-hamstring-stretch',
+          'cat-bulgarian-squat',
+          'cat-calf-raises',
+          'cat-leg-raises',
         ],
       },
       {
         title: 'Día 3 · Torso Tirón y Postura',
         splitTag: 'Día 3 · Torso B',
         exerciseIds: [
-          'cat-thoracic-extension',
+          'cat-cat-cow',
           pullMain,
-          'cat-dumbbell-row',
-          'cat-wall-angels',
-          'cat-chin-tucks',
-          'cat-box-breathing',
+          pullSec,
+          'cat-face-pulls',
+          'cat-hammer-curl',
+          'cat-side-plank',
         ],
       },
       {
-        title: 'Día 4 · Pierna Posterior y Kegel',
+        title: 'Día 4 · Pierna Posterior y Glúteos',
         splitTag: 'Día 4 · Pierna B',
         exerciseIds: [
           'cat-hip-opener',
           hingeMain,
-          squatMain,
-          'cat-kegel-hold',
-          'cat-plank',
-          'cat-diaphragmatic-breath',
+          'cat-hip-thrust',
+          'cat-band-monster-walk',
+          'cat-bird-dog',
+          'cat-physiological-sigh',
         ],
       },
     ];
@@ -203,58 +329,58 @@ function buildDayBlueprints(
 
   return [
     {
-      title: 'Día 1 · Empuje y Pecho',
-      splitTag: 'Día 1 · Empuje',
+      title: 'Día 1 · Pecho y Core',
+      splitTag: 'Día 1 · Pecho',
       exerciseIds: [
         'cat-shoulder-mobility',
         pressMain,
-        'cat-dumbbell-press',
+        pressSec,
         'cat-pushups',
-        'cat-doorway-pec-stretch',
+        'cat-dead-bug',
       ],
     },
     {
-      title: 'Día 2 · Tirón y Espalda',
-      splitTag: 'Día 2 · Tirón',
+      title: 'Día 2 · Espalda y Postura',
+      splitTag: 'Día 2 · Espalda',
       exerciseIds: [
-        'cat-thoracic-extension',
+        'cat-cat-cow',
         pullMain,
-        'cat-dumbbell-row',
-        'cat-wall-angels',
-        'cat-chin-tucks',
+        pullSec,
+        'cat-face-pulls',
+        'cat-superman',
       ],
     },
     {
-      title: 'Día 3 · Piernas y Glúteos',
+      title: 'Día 3 · Piernas y Gemelos',
       splitTag: 'Día 3 · Piernas',
       exerciseIds: [
         'cat-hip-opener',
         squatMain,
         hingeMain,
-        'cat-lunges',
-        'cat-hamstring-stretch',
+        'cat-bulgarian-squat',
+        'cat-calf-raises',
       ],
     },
     {
-      title: 'Día 4 · Torso Completo y Core',
-      splitTag: 'Día 4 · Torso',
+      title: 'Día 4 · Hombros y Brazos',
+      splitTag: 'Día 4 · Hombros/Brazos',
       exerciseIds: [
-        'cat-shoulder-mobility',
-        pressMain,
-        pullMain,
-        'cat-plank',
-        'cat-box-breathing',
+        'cat-band-chest-pullapart',
+        'cat-lateral-raises',
+        'cat-hammer-curl',
+        'cat-bench-dips',
+        'cat-band-triceps-ext',
       ],
     },
     {
-      title: 'Día 5 · Postura, Kegel y Movilidad',
-      splitTag: 'Día 5 · Salud',
+      title: 'Día 5 · Glúteos, Core y Salud',
+      splitTag: 'Día 5 · Full Core',
       exerciseIds: [
-        'cat-chin-tucks',
-        'cat-mewing',
-        'cat-glute-bridge-pelvic',
-        'cat-kegel-hold',
-        'cat-diaphragmatic-breath',
+        'cat-hip-thrust',
+        'cat-band-monster-walk',
+        'cat-russian-twists',
+        'cat-side-plank',
+        'cat-physiological-sigh',
       ],
     },
   ];
@@ -267,7 +393,7 @@ export function generateWeeklyPlan(
   difficulty: DifficultyLevel,
   unit: WeightUnit
 ): Routine[] {
-  const clampedDays = Math.max(3, Math.min(5, daysPerWeek));
+  const clampedDays = Math.max(2, Math.min(5, daysPerWeek));
   const blueprints = buildDayBlueprints(goal, clampedDays, equipment);
   const catalogById = new Map(EXERCISE_CATALOG.map((item) => [item.id, item]));
   const baseStamp = Date.now();
@@ -278,8 +404,8 @@ export function generateWeeklyPlan(
       const rawWeight =
         equipment === 'sin_equipo'
           ? 0
-          : equipment === 'mancuernas' && cat.baseWeightKg > 40
-            ? 20
+          : equipment === 'mancuernas' && cat.baseWeightKg > 35
+            ? 18
             : cat.baseWeightKg;
       const finalWeight =
         unit === 'lb' && rawWeight > 0

@@ -5,6 +5,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Explore
@@ -31,6 +34,7 @@ import androidx.navigation.compose.rememberNavController
 import com.gymtrack.app.ui.screens.ActiveWorkoutScreen
 import com.gymtrack.app.ui.screens.CatalogScreen
 import com.gymtrack.app.ui.screens.HistoryProgressScreen
+import com.gymtrack.app.ui.screens.OnboardingScreen
 import com.gymtrack.app.ui.screens.RoutinesScreen
 import com.gymtrack.app.ui.screens.SettingsScreen
 import com.gymtrack.app.ui.theme.GymColors
@@ -75,6 +79,30 @@ private fun GymTrackRoot(viewModel: GymTrackViewModel = viewModel()) {
     val evolution by viewModel.maxWeightEvolution.collectAsState()
     val preferences by viewModel.preferences.collectAsState()
     val updateState by viewModel.updateState.collectAsState()
+    val showOnboarding by viewModel.showOnboarding.collectAsState()
+
+    when (showOnboarding) {
+        null -> {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(GymColors.Background)
+            )
+            return
+        }
+        true -> {
+            OnboardingScreen(
+                onCompleteWithPlan = { goal, days, equipment, difficulty ->
+                    viewModel.completeOnboardingWithPlan(goal, days, equipment, difficulty)
+                },
+                onSkip = {
+                    viewModel.skipOnboarding()
+                }
+            )
+            return
+        }
+        false -> Unit
+    }
 
     Scaffold(
         containerColor = GymColors.Background,
@@ -180,7 +208,8 @@ private fun GymTrackRoot(viewModel: GymTrackViewModel = viewModel()) {
                     onToggleSound = { viewModel.updatePreferences(soundEnabled = it) },
                     onToggleVibration = { viewModel.updatePreferences(vibrationEnabled = it) },
                     onCheckUpdates = viewModel::checkForUpdates,
-                    onDownloadAndInstall = viewModel::downloadAndInstallUpdate
+                    onDownloadAndInstall = viewModel::downloadAndInstallUpdate,
+                    onReopenOnboarding = viewModel::reopenOnboarding
                 )
             }
         }

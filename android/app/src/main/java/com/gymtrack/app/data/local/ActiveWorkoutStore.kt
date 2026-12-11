@@ -52,7 +52,8 @@ data class UserPreferences(
     val defaultUnit: WeightUnit = WeightUnit.KG,
     val defaultRestSeconds: Int = 90,
     val soundAlertEnabled: Boolean = true,
-    val vibrationAlertEnabled: Boolean = true
+    val vibrationAlertEnabled: Boolean = true,
+    val onboardingCompleted: Boolean = false
 )
 
 class ActiveWorkoutStore(private val context: Context) {
@@ -63,6 +64,7 @@ class ActiveWorkoutStore(private val context: Context) {
         val DEFAULT_REST_SECONDS = intPreferencesKey("default_rest_seconds")
         val SOUND_ALERT_ENABLED = booleanPreferencesKey("sound_alert_enabled")
         val VIBRATION_ALERT_ENABLED = booleanPreferencesKey("vibration_alert_enabled")
+        val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
     }
 
     val preferencesFlow: Flow<UserPreferences> = context.dataStore.data.map { prefs ->
@@ -72,7 +74,8 @@ class ActiveWorkoutStore(private val context: Context) {
             }.getOrDefault(WeightUnit.KG),
             defaultRestSeconds = prefs[Keys.DEFAULT_REST_SECONDS] ?: 90,
             soundAlertEnabled = prefs[Keys.SOUND_ALERT_ENABLED] ?: true,
-            vibrationAlertEnabled = prefs[Keys.VIBRATION_ALERT_ENABLED] ?: true
+            vibrationAlertEnabled = prefs[Keys.VIBRATION_ALERT_ENABLED] ?: true,
+            onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false
         )
     }
 
@@ -102,6 +105,12 @@ class ActiveWorkoutStore(private val context: Context) {
             defaultRestSeconds?.let { prefs[Keys.DEFAULT_REST_SECONDS] = it }
             soundEnabled?.let { prefs[Keys.SOUND_ALERT_ENABLED] = it }
             vibrationEnabled?.let { prefs[Keys.VIBRATION_ALERT_ENABLED] = it }
+        }
+    }
+
+    suspend fun setOnboardingCompleted(completed: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.ONBOARDING_COMPLETED] = completed
         }
     }
 
