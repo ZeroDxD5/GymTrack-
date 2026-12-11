@@ -21,7 +21,8 @@ val appVersionCode: Int = System.getenv("APP_VERSION_CODE")
     ?.toIntOrNull()
     ?: 1
 
-val appReleaseUrl: String = System.getenv("APP_RELEASE_URL")
+val appReleaseUrl: String = (System.getenv("APP_RELEASE_URL")
+    ?: System.getenv("GITHUB_RELEASE_URL"))
     ?.trim()
     ?: ""
 

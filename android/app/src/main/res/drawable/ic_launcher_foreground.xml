@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Barra central de la mancuerna GymTrack en verde neón -->
+    <path
+        android:fillColor="#C4F82A"
+        android:pathData="M34,51 L74,51 L74,57 L34,57 Z" />
+    <!-- Discos izquierdos -->
+    <path
+        android:fillColor="#C4F82A"
+        android:pathData="M24,38 C24,36.3 25.3,35 27,35 L31,35 C32.7,35 34,36.3 34,38 L34,70 C34,71.7 32.7,73 31,73 L27,73 C25.3,73 24,71.7 24,70 Z" />
+    <path
+        android:fillColor="#9BC81A"
+        android:pathData="M18,44 C18,42.3 19.3,41 21,41 L23,41 L23,67 L21,67 C19.3,67 18,65.7 18,64 Z" />
+    <!-- Discos derechos -->
+    <path
+        android:fillColor="#C4F82A"
+        android:pathData="M74,38 C74,36.3 75.3,35 77,35 L81,35 C82.7,35 84,36.3 84,38 L84,70 C84,71.7 82.7,73 81,73 L77,73 C75.3,73 74,71.7 74,70 Z" />
+    <path
+        android:fillColor="#9BC81A"
+        android:pathData="M85,41 L87,41 C88.7,41 90,42.3 90,44 L90,64 C90,65.7 88.7,67 87,67 L85,67 Z" />
+</vector>

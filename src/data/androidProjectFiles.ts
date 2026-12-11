@@ -7,6 +7,11 @@ import androidManifest from '../../android/app/src/main/AndroidManifest.xml?raw'
 import filePathsXml from '../../android/app/src/main/res/xml/file_paths.xml?raw';
 import stringsXml from '../../android/app/src/main/res/values/strings.xml?raw';
 import themesXml from '../../android/app/src/main/res/values/themes.xml?raw';
+import icLauncherBgXml from '../../android/app/src/main/res/drawable/ic_launcher_background.xml?raw';
+import icLauncherFgXml from '../../android/app/src/main/res/drawable/ic_launcher_foreground.xml?raw';
+import icLauncherXml from '../../android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml?raw';
+import icLauncherRoundXml from '../../android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml?raw';
+import proguardRules from '../../android/app/proguard-rules.pro?raw';
 import entitiesKt from '../../android/app/src/main/java/com/gymtrack/app/data/model/Entities.kt?raw';
 import daoKt from '../../android/app/src/main/java/com/gymtrack/app/data/local/GymTrackDao.kt?raw';
 import databaseKt from '../../android/app/src/main/java/com/gymtrack/app/data/local/GymTrackDatabase.kt?raw';
@@ -81,6 +86,36 @@ export const ANDROID_PROJECT_FILES: AndroidSourceFile[] = [
     category: 'Gradle & Manifest',
     summary: 'Tema oscuro de ventana y barras del sistema.',
     content: themesXml,
+  },
+  {
+    path: 'app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml',
+    category: 'Gradle & Manifest',
+    summary: 'Ícono adaptativo de la aplicación.',
+    content: icLauncherXml,
+  },
+  {
+    path: 'app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml',
+    category: 'Gradle & Manifest',
+    summary: 'Ícono adaptativo circular de la aplicación.',
+    content: icLauncherRoundXml,
+  },
+  {
+    path: 'app/src/main/res/drawable/ic_launcher_background.xml',
+    category: 'Gradle & Manifest',
+    summary: 'Fondo oscuro (#0B0D10) del ícono adaptativo.',
+    content: icLauncherBgXml,
+  },
+  {
+    path: 'app/src/main/res/drawable/ic_launcher_foreground.xml',
+    category: 'Gradle & Manifest',
+    summary: 'Vector de mancuerna verde neón (#C4F82A) para el ícono de GymTrack.',
+    content: icLauncherFgXml,
+  },
+  {
+    path: 'app/proguard-rules.pro',
+    category: 'Gradle & Manifest',
+    summary: 'Reglas de conservación ProGuard/R8 para entidades Room.',
+    content: proguardRules,
   },
   {
     path: 'app/src/main/java/com/gymtrack/app/data/update/GitHubUpdateManager.kt',
