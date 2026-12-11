@@ -168,7 +168,7 @@ fun SettingsScreen(
                         }
                         is UpdateUiState.UpToDate -> {
                             Text(
-                                text = "Ya tienes la última versión (v${updateState.currentVersion}).",
+                                text = "Ya tienes la última versión (v${updateState.versionName}).",
                                 color = GymColors.Success,
                                 style = MaterialTheme.typography.bodyMedium
                             )
