@@ -147,7 +147,7 @@ object CatalogSeedData {
             secondaryMuscles = listOf(MuscleGroup.SHOULDERS, MuscleGroup.CORE),
             baseSets = 3,
             baseReps = "8-12",
-            baseWeightKg: 0.0,
+            baseWeightKg = 0.0,
             baseRestSeconds = 75,
             benefits = "Maximiza el estímulo en tríceps y parte interna del pectoral usando solo el peso corporal.",
             activatedZonesSummary = "Tríceps braquial, pectoral interno, deltoides anterior y core.",
