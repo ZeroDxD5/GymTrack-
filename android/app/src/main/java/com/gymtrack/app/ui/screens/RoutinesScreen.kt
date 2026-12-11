@@ -159,6 +159,33 @@ fun RoutinesScreen(
                 }
             }
 
+            if (routines.isEmpty()) {
+                item {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = GymColors.Surface),
+                        border = BorderStroke(1.dp, GymColors.BorderSubtle),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "Todavía no tienes rutinas creadas",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = GymColors.TextPrimary
+                            )
+                            Text(
+                                text = "Usa «Generar Plan Completo» para crear una semana automática o toca «Nueva» para armar la tuya.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = GymColors.TextSecondary
+                            )
+                        }
+                    }
+                }
+            }
+
             items(routines, key = { it.routine.id }) { item ->
                 val level = item.routine.difficulty
                 Card(

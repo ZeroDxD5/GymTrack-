@@ -2,6 +2,7 @@ package com.gymtrack.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -158,7 +159,9 @@ fun OnboardingScreen(
                     fontWeight = FontWeight.Bold
                 )
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     listOf(2, 3, 4, 5).forEach { days ->
@@ -166,14 +169,13 @@ fun OnboardingScreen(
                         FilterChip(
                             selected = selected,
                             onClick = { daysPerWeek = days },
-                            label = { Text("$days días") },
+                            label = { Text("$days días", maxLines = 1, softWrap = false) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = GymColors.VoltLime,
                                 selectedLabelColor = GymColors.TextOnAccent,
                                 containerColor = GymColors.Surface,
                                 labelColor = GymColors.TextPrimary
-                            ),
-                            modifier = Modifier.weight(1f)
+                            )
                         )
                     }
                 }
@@ -236,7 +238,9 @@ fun OnboardingScreen(
                     fontWeight = FontWeight.Bold
                 )
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     DifficultyLevel.entries.forEach { diff ->
@@ -244,14 +248,13 @@ fun OnboardingScreen(
                         FilterChip(
                             selected = selected,
                             onClick = { selectedDifficulty = diff },
-                            label = { Text(diff.label) },
+                            label = { Text(diff.label, maxLines = 1, softWrap = false) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = GymColors.VoltLime,
                                 selectedLabelColor = GymColors.TextOnAccent,
                                 containerColor = GymColors.Surface,
                                 labelColor = GymColors.TextPrimary
-                            ),
-                            modifier = Modifier.weight(1f)
+                            )
                         )
                     }
                 }

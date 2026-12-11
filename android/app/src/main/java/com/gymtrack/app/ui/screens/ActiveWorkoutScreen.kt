@@ -281,6 +281,24 @@ fun ActiveWorkoutScreen(
                         Spacer(Modifier.height(10.dp))
 
                         exercise.sets.forEachIndexed { setIdx, set ->
+                            var weightText by remember(activeWorkout.startedAt, exIdx, setIdx) {
+                                mutableStateOf(
+                                    if (set.weight == 0.0) "" else set.weight.toString().removeSuffix(".0")
+                                )
+                            }
+                            var repsText by remember(activeWorkout.startedAt, exIdx, setIdx) {
+                                mutableStateOf(if (set.reps == 0) "" else set.reps.toString())
+                            }
+                            LaunchedEffect(set.weight) {
+                                if (weightText.toDoubleOrNull() != set.weight) {
+                                    weightText = if (set.weight == 0.0) "" else set.weight.toString().removeSuffix(".0")
+                                }
+                            }
+                            LaunchedEffect(set.reps) {
+                                if (repsText.toIntOrNull() != set.reps) {
+                                    repsText = if (set.reps == 0) "" else set.reps.toString()
+                                }
+                            }
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -295,12 +313,14 @@ fun ActiveWorkoutScreen(
                                     modifier = Modifier.width(28.dp)
                                 )
                                 OutlinedTextField(
-                                    value = if (set.weight == 0.0) "" else set.weight.toString().removeSuffix(".0"),
+                                    value = weightText,
                                     onValueChange = { raw ->
+                                        val normalized = raw.replace(',', '.')
+                                        weightText = normalized
                                         onUpdateSetValues(
                                             exIdx,
                                             setIdx,
-                                            raw.toDoubleOrNull() ?: 0.0,
+                                            normalized.toDoubleOrNull() ?: 0.0,
                                             set.reps
                                         )
                                     },
@@ -310,8 +330,9 @@ fun ActiveWorkoutScreen(
                                     modifier = Modifier.weight(1f)
                                 )
                                 OutlinedTextField(
-                                    value = if (set.reps == 0) "" else set.reps.toString(),
+                                    value = repsText,
                                     onValueChange = { raw ->
+                                        repsText = raw
                                         onUpdateSetValues(
                                             exIdx,
                                             setIdx,

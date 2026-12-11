@@ -24,6 +24,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
@@ -46,7 +47,7 @@ fun HistoryProgressScreen(
     evolutionPoints: List<ExerciseMaxWeightPoint>,
     onSelectExercise: (String) -> Unit
 ) {
-    val dateFormat = SimpleDateFormat("dd MMM yyyy · HH:mm", Locale.getDefault())
+    val dateFormat = remember { SimpleDateFormat("dd MMM yyyy · HH:mm", Locale.getDefault()) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -109,13 +110,15 @@ fun HistoryProgressScreen(
                                 color = GymColors.TextSecondary
                             )
                         } else {
-                            val pr = evolutionPoints.maxBy { it.maxWeight }
-                            Text(
-                                text = "Récord personal: ${pr.maxWeight} ${pr.unit.label}",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = GymColors.VoltLime,
-                                fontWeight = FontWeight.Bold
-                            )
+                            val pr = evolutionPoints.maxByOrNull { it.maxWeight }
+                            if (pr != null) {
+                                Text(
+                                    text = "Récord personal: ${pr.maxWeight} ${pr.unit.label}",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = GymColors.VoltLime,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                             Spacer(Modifier.height(12.dp))
                             MaxWeightLineChart(
                                 points = evolutionPoints,

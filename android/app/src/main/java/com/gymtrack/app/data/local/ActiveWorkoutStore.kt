@@ -180,9 +180,11 @@ class ActiveWorkoutStore(private val context: Context) {
                             exerciseId = exObj.getLong("exerciseId"),
                             name = exObj.getString("name"),
                             targetReps = exObj.getString("targetReps"),
-                            unit = WeightUnit.valueOf(exObj.getString("unit")),
+                            unit = runCatching {
+                                WeightUnit.valueOf(exObj.optString("unit", WeightUnit.KG.name))
+                            }.getOrDefault(WeightUnit.KG),
                             restSeconds = exObj.getInt("restSeconds"),
-                            catalogId = if (exObj.isNull("catalogId")) null else exObj.optString("catalogId"),
+                            catalogId = if (exObj.isNull("catalogId")) null else exObj.optString("catalogId").takeIf { it.isNotBlank() },
                             mode = runCatching {
                                 ExerciseMode.valueOf(exObj.optString("mode", ExerciseMode.REPS_WEIGHT.name))
                             }.getOrDefault(ExerciseMode.REPS_WEIGHT),

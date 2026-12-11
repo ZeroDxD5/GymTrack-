@@ -135,16 +135,20 @@ class GymTrackViewModel(application: Application) : AndroidViewModel(application
                     RoutineEntity(
                         name = name.trim(),
                         splitTag = splitTag.trim(),
-                        difficulty = difficulty
+                        difficulty = difficulty,
+                        orderIndex = routines.value.size
                     )
                 )
             } else {
+                val existing = routines.value.firstOrNull { it.routine.id == routineId }?.routine
                 dao.updateRoutine(
                     RoutineEntity(
                         id = routineId,
                         name = name.trim(),
                         splitTag = splitTag.trim(),
-                        difficulty = difficulty
+                        difficulty = difficulty,
+                        orderIndex = existing?.orderIndex ?: 0,
+                        createdAt = existing?.createdAt ?: System.currentTimeMillis()
                     )
                 )
             }
@@ -189,8 +193,7 @@ class GymTrackViewModel(application: Application) : AndroidViewModel(application
         goal: TrainingGoal,
         daysPerWeek: Int,
         equipment: EquipmentType,
-        difficulty: DifficultyLevel,
-        onFinished: () -> Unit = {}
+        difficulty: DifficultyLevel
     ) {
         viewModelScope.launch {
             val plan = PlanGenerator.generateWeeklyPlan(
@@ -206,15 +209,13 @@ class GymTrackViewModel(application: Application) : AndroidViewModel(application
             )
             workoutStore.setOnboardingCompleted(true)
             _forceShowOnboarding.value = false
-            onFinished()
         }
     }
 
-    fun skipOnboarding(onFinished: () -> Unit = {}) {
+    fun skipOnboarding() {
         viewModelScope.launch {
             workoutStore.setOnboardingCompleted(true)
             _forceShowOnboarding.value = false
-            onFinished()
         }
     }
 
@@ -235,6 +236,12 @@ class GymTrackViewModel(application: Application) : AndroidViewModel(application
     ) {
         if (name.isBlank()) return
         viewModelScope.launch {
+            val existingRoutine = routines.value.firstOrNull { it.routine.id == routineId }
+            val existingExercise = if (exerciseId != null) {
+                existingRoutine?.exercises?.firstOrNull { it.id == exerciseId }
+            } else {
+                null
+            }
             val entity = ExerciseEntity(
                 id = exerciseId ?: 0L,
                 routineId = routineId,
@@ -244,7 +251,8 @@ class GymTrackViewModel(application: Application) : AndroidViewModel(application
                 targetWeight = weight.coerceAtLeast(0.0),
                 unit = unit,
                 restSeconds = restSeconds.coerceIn(15, 600),
-                catalogId = catalogId
+                catalogId = catalogId ?: existingExercise?.catalogId,
+                orderIndex = existingExercise?.orderIndex ?: (existingRoutine?.exercises?.size ?: 0)
             )
             if (exerciseId == null) dao.insertExercise(entity) else dao.updateExercise(entity)
         }
